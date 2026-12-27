@@ -103,6 +103,14 @@ export async function completeRedirectSignIn(): Promise<{ user: User | null; err
 }
 
 /**
+ * Forces full-page OAuth redirect sign-in (works even when popups are blocked by browser/extensions).
+ */
+export async function signInWithSocialRedirect(providerName: SocialProvider): Promise<void> {
+  const provider = createProvider(providerName);
+  await signInWithRedirect(auth, provider);
+}
+
+/**
  * Attempts Firebase popup sign-in directly inside the user click gesture (no prior awaits)
  * and automatically falls back to full-page redirect if popups are blocked.
  */

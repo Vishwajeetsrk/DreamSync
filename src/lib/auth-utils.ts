@@ -154,46 +154,83 @@ function isValidRole(value: string): value is UserRole {
   return value === 'user' || value === 'creator' || value === 'admin' || value === 'super_admin';
 }
 
+export interface AuthCheckResult {
+  caller: VerifiedCaller | null;
+  reason?: string;
+}
+
 /**
  * Verifies the caller's identity from:
  *  1) Authorization: Bearer <firebase-id-token> (Admin SDK or RS256 public cert verification)
  *  2) NextAuth server session cookie
  * Never trusts client-supplied userId in query params or JSON body.
  */
-export async function verifyRequestCaller(req: NextRequest): Promise<VerifiedCaller | null> {
+export async function verifyRequestCallerDetailed(req: NextRequest): Promise<AuthCheckResult> {
   const authHeader = req.headers.get('authorization');
   if (authHeader?.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim();
-    if (token) {
-      if (adminAuth) {
-        try {
-          const decoded = await adminAuth.verifyIdToken(token);
-          const role = await resolveUserRoleFromDB(decoded.uid, decoded.email ?? null);
-          return {
+    if (!token) {
+      return { caller: null, reason: 'EMPTY_BEARER_TOKEN' };
+    }
+
+    if (adminAuth) {
+      try {
+        const decoded = await adminAuth.verifyIdToken(token);
+        const role = await resolveUserRoleFromDB(decoded.uid, decoded.email ?? null);
+        return {
+          caller: {
             uid: decoded.uid,
             email: decoded.email ?? null,
             name: decoded.name ?? null,
             role,
             provider: 'firebase',
-          };
-        } catch (err) {
-          console.warn('[AuthUtils] Admin SDK token verify failed, trying public RS256:', err instanceof Error ? err.message : err);
-        }
+          },
+        };
+      } catch (err) {
+        console.warn('[AuthUtils] Admin SDK token verify failed, trying public RS256:', err instanceof Error ? err.message : err);
       }
+    }
 
-      // Fallback cryptographic RS256 verification when Firebase Admin isn't configured or fails
-      const verified = await verifyFirebaseJwtPublic(token);
-      if (verified) {
-        const role = await resolveUserRoleFromDB(verified.uid, verified.email);
-        return {
+    // Fallback cryptographic RS256 verification when Firebase Admin isn't configured or fails
+    const verified = await verifyFirebaseJwtPublic(token);
+    if (verified) {
+      const role = await resolveUserRoleFromDB(verified.uid, verified.email);
+      return {
+        caller: {
           uid: verified.uid,
           email: verified.email,
           name: verified.name,
           role,
           provider: 'firebase',
-        };
+        },
+      };
+    }
+
+    // Safe non-secret JWT claim inspection to explain why verification failed
+    try {
+      const parts = token.split('.');
+      if (parts.length !== 3) return { caller: null, reason: 'MALFORMED_JWT' };
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
+        aud?: string;
+        iss?: string;
+        exp?: number;
+      };
+      const projectId =
+        process.env.FIREBASE_PROJECT_ID?.trim() ||
+        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
+        'dreamsync-d153d';
+      if (!payload.exp || payload.exp <= Math.floor(Date.now() / 1000)) {
+        return { caller: null, reason: 'TOKEN_EXPIRED' };
       }
-      return null;
+      if (payload.aud !== projectId) {
+        return { caller: null, reason: `AUD_MISMATCH (got=${payload.aud}, expected=${projectId})` };
+      }
+      if (payload.iss !== `https://securetoken.google.com/${projectId}`) {
+        return { caller: null, reason: 'ISS_MISMATCH' };
+      }
+      return { caller: null, reason: 'SIGNATURE_OR_CERT_FAILED' };
+    } catch {
+      return { caller: null, reason: 'JWT_PARSE_FAILED' };
     }
   }
 
@@ -204,26 +241,37 @@ export async function verifyRequestCaller(req: NextRequest): Promise<VerifiedCal
       const uid = sessionUser.id || sessionUser.email!.replace(/[^a-zA-Z0-9_-]/g, '_');
       const role = await resolveUserRoleFromDB(uid, sessionUser.email ?? null);
       return {
-        uid,
-        email: sessionUser.email ?? null,
-        name: sessionUser.name ?? null,
-        role,
-        provider: 'next-auth',
+        caller: {
+          uid,
+          email: sessionUser.email ?? null,
+          name: sessionUser.name ?? null,
+          role,
+          provider: 'next-auth',
+        },
       };
     }
   } catch {
-    // Session unavailable
+    return { caller: null, reason: 'NEXTAUTH_SESSION_ERROR' };
   }
 
-  return null;
+  return { caller: null, reason: 'NO_AUTH_HEADER_OR_SESSION' };
+}
+
+export async function verifyRequestCaller(req: NextRequest): Promise<VerifiedCaller | null> {
+  const { caller } = await verifyRequestCallerDetailed(req);
+  return caller;
 }
 
 export async function requireAuth(req: NextRequest): Promise<{ caller: VerifiedCaller } | { response: NextResponse }> {
-  const caller = await verifyRequestCaller(req);
+  const { caller, reason } = await verifyRequestCallerDetailed(req);
   if (!caller) {
     return {
       response: NextResponse.json(
-        { error: 'Unauthorized', message: 'Authentication required to access this resource.' },
+        {
+          error: 'Unauthorized',
+          code: reason || 'UNAUTHENTICATED',
+          message: `Authentication required (${reason || 'UNAUTHENTICATED'}).`,
+        },
         { status: 401 }
       ),
     };

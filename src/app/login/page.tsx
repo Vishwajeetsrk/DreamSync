@@ -14,6 +14,7 @@ import {
   completeRedirectSignIn,
   formatAuthError,
   signInWithSocial,
+  signInWithSocialRedirect,
   type SocialProvider,
 } from '@/lib/social-auth';
 
@@ -239,7 +240,27 @@ export default function Login() {
               </button>
             </div>
 
-            <div className="text-center pt-2">
+            <div className="text-center space-y-2 pt-2">
+              <p className="text-[11px] text-stone-400">
+                Popup not opening?{' '}
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => signInWithSocialRedirect('google')}
+                  className="font-bold text-blue-600 hover:underline disabled:opacity-50"
+                >
+                  Google Redirect
+                </button>
+                {' · '}
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => signInWithSocialRedirect('github')}
+                  className="font-bold text-stone-700 hover:underline disabled:opacity-50"
+                >
+                  GitHub Redirect
+                </button>
+              </p>
               <p className="text-sm font-medium text-stone-400">
                 New here?{' '}
                 <Link href="/signup" className="text-blue-600 font-extrabold hover:underline">
