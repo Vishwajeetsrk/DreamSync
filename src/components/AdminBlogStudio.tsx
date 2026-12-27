@@ -1,0 +1,414 @@
+'use client';
+
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import {
+  Bold,
+  Code2,
+  Eye,
+  FilePlus2,
+  Heading2,
+  Heading3,
+  Image as ImageIcon,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Quote,
+  Redo2,
+  Save,
+  Search,
+  Send,
+  Trash2,
+  Underline,
+  Undo2,
+  Video,
+  ExternalLink,
+} from 'lucide-react';
+import Link from 'next/link';
+
+interface BlogPost {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  contentHtml: string;
+  coverImage: string;
+  videoUrl: string;
+  authorName: string;
+  tags: string[];
+  seoTitle: string;
+  seoDescription: string;
+  status: 'draft' | 'published';
+  readMinutes: number;
+  updatedAt: string;
+}
+
+interface Props {
+  getAuthHeaders: () => Promise<HeadersInit>;
+  onNotify: (msg: string) => void;
+}
+
+const EMPTY_FORM = {
+  id: '',
+  title: '',
+  slug: '',
+  excerpt: '',
+  coverImage: '',
+  videoUrl: '',
+  tagsText: '',
+  seoTitle: '',
+  seoDescription: '',
+  status: 'draft' as 'draft' | 'published',
+  contentHtml: '<p>Start writing your article here...</p>',
+};
+
+export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
+  const [posts, setPosts] = useState<BlogPost[]>([]);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [viewMode, setViewMode] = useState<'split' | 'edit' | 'preview'>('split');
+  const [saving, setSaving] = useState(false);
+  const editorRef = useRef<HTMLDivElement>(null);
+
+  const loadPosts = useCallback(async () => {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/blog?all=1', { headers });
+      if (res.ok) {
+        const data = await res.json();
+        setPosts(data.posts || []);
+      }
+    } catch {
+      // handled silently
+    }
+  }, [getAuthHeaders]);
+
+  useEffect(() => {
+    loadPosts();
+  }, [loadPosts]);
+
+  // Sync editor DOM when switching posts
+  const selectPost = (post: BlogPost) => {
+    setForm({
+      id: post.id,
+      title: post.title,
+      slug: post.slug,
+      excerpt: post.excerpt,
+      coverImage: post.coverImage,
+      videoUrl: post.videoUrl,
+      tagsText: post.tags.join(', '),
+      seoTitle: post.seoTitle,
+      seoDescription: post.seoDescription,
+      status: post.status,
+      contentHtml: post.contentHtml,
+    });
+    if (editorRef.current) {
+      editorRef.current.innerHTML = post.contentHtml;
+    }
+  };
+
+  const resetNew = () => {
+    setForm(EMPTY_FORM);
+    if (editorRef.current) {
+      editorRef.current.innerHTML = EMPTY_FORM.contentHtml;
+    }
+  };
+
+  const exec = (command: string, value?: string) => {
+    editorRef.current?.focus();
+    document.execCommand(command, false, value);
+    if (editorRef.current) {
+      setForm((f) => ({ ...f, contentHtml: editorRef.current!.innerHTML }));
+    }
+  };
+
+  const insertImage = () => {
+    const url = window.prompt('Paste image URL (https://...):');
+    if (url && /^https?:\/\//i.test(url.trim())) {
+      exec('insertHTML', `<img src="${url.trim()}" alt="Article image" style="max-width:100%;border-radius:12px;margin:12px 0;" />`);
+    }
+  };
+
+  const insertLink = () => {
+    const url = window.prompt('Paste link URL (https://...):');
+    if (url && /^https?:\/\//i.test(url.trim())) {
+      exec('createLink', url.trim());
+    }
+  };
+
+  const insertCodeBlock = () => {
+    exec('insertHTML', `<pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:10px;overflow-x:auto;"><code>// Your code here</code></pre><p></p>`);
+  };
+
+  const handleSave = async (status: 'draft' | 'published') => {
+    if (!form.title.trim()) {
+      onNotify('Please enter a post title first.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const headers = await getAuthHeaders();
+      const html = editorRef.current ? editorRef.current.innerHTML : form.contentHtml;
+      const res = await fetch('/api/blog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({
+          id: form.id || undefined,
+          slug: form.slug || undefined,
+          title: form.title,
+          excerpt: form.excerpt,
+          coverImage: form.coverImage,
+          videoUrl: form.videoUrl,
+          tags: form.tagsText.split(',').map((t) => t.trim()).filter(Boolean),
+          seoTitle: form.seoTitle || form.title,
+          seoDescription: form.seoDescription || form.excerpt,
+          contentHtml: html,
+          status,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        onNotify(data.details || data.error || 'Failed to save post.');
+        return;
+      }
+      setForm((f) => ({ ...f, id: data.post.id, slug: data.post.slug, status: data.post.status }));
+      onNotify(status === 'published' ? 'Post published live!' : 'Draft saved.');
+      loadPosts();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Delete this blog post permanently?')) return;
+    const headers = await getAuthHeaders();
+    const res = await fetch(`/api/blog?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers });
+    if (res.ok) {
+      onNotify('Post deleted.');
+      if (form.id === id) resetNew();
+      loadPosts();
+    }
+  };
+
+  const plainText = form.contentHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const wordCount = plainText ? plainText.split(' ').length : 0;
+  const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
+
+  const toolbarButtons = [
+    { label: 'Undo', icon: Undo2, action: () => exec('undo') },
+    { label: 'Redo', icon: Redo2, action: () => exec('redo') },
+    { label: 'Bold', icon: Bold, action: () => exec('bold') },
+    { label: 'Italic', icon: Italic, action: () => exec('italic') },
+    { label: 'Underline', icon: Underline, action: () => exec('underline') },
+    { label: 'Heading 2', icon: Heading2, action: () => exec('formatBlock', 'H2') },
+    { label: 'Heading 3', icon: Heading3, action: () => exec('formatBlock', 'H3') },
+    { label: 'Bullet List', icon: List, action: () => exec('insertUnorderedList') },
+    { label: 'Numbered List', icon: ListOrdered, action: () => exec('insertOrderedList') },
+    { label: 'Quote', icon: Quote, action: () => exec('formatBlock', 'BLOCKQUOTE') },
+    { label: 'Code Block', icon: Code2, action: insertCodeBlock },
+    { label: 'Link', icon: Link2, action: insertLink },
+    { label: 'Image', icon: ImageIcon, action: insertImage },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-extrabold">Blog Studio &amp; SEO Editor</h2>
+          <p className="text-xs text-stone-500">
+            {wordCount} words &middot; ~{readMinutes} min read &middot; Live Google SERP preview
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={resetNew} className="btn-outline !px-3.5 !py-2 text-xs">
+            <FilePlus2 className="h-4 w-4" /> New Post
+          </button>
+          <button onClick={() => handleSave('draft')} disabled={saving} className="btn-outline !px-4 !py-2 text-xs">
+            <Save className="h-4 w-4" /> Save Draft
+          </button>
+          <button onClick={() => handleSave('published')} disabled={saving} className="btn-primary !px-4 !py-2 text-xs">
+            <Send className="h-4 w-4" /> Publish Live
+          </button>
+        </div>
+      </div>
+
+      {/* Existing posts selector */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {posts.map((p) => (
+          <div
+            key={p.id}
+            onClick={() => selectPost(p)}
+            className={`cursor-pointer rounded-2xl border p-4 space-y-2 transition hover:border-blue-300 ${
+              form.id === p.id ? 'border-blue-500 bg-blue-50/40' : 'border-[var(--border)] bg-[var(--card-bg)]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                p.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+              }`}>{p.status}</span>
+              <button
+                type="button"
+                aria-label={`Delete ${p.title}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(p.id);
+                }}
+                className="text-stone-400 hover:text-rose-600 p-1"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <p className="font-bold text-sm line-clamp-1">{p.title}</p>
+            <div className="flex items-center justify-between text-[11px] text-stone-500">
+              <span>{p.readMinutes} min</span>
+              {p.status === 'published' && (
+                <Link href={`/blog/${p.slug}`} target="_blank" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-blue-600 hover:underline">
+                  View <ExternalLink className="h-3 w-3" />
+                </Link>
+              )}
+            </div>
+          </div>
+        ))}
+        {posts.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-stone-300 p-4 text-xs text-stone-500 sm:col-span-2 lg:col-span-4">
+            No blog posts yet. Start writing below and click &ldquo;Publish Live&rdquo; — it will automatically appear at <code className="bg-stone-100 px-1 rounded">/blog</code> and in <code className="bg-stone-100 px-1 rounded">/sitemap.xml</code>.
+          </div>
+        )}
+      </div>
+
+      {/* Metadata fields */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5">
+        <input
+          value={form.title}
+          onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+          placeholder="Article Title (e.g. How to Beat ATS in 2026)"
+          className="input-field md:col-span-2 font-bold text-lg"
+        />
+        <input
+          value={form.slug}
+          onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
+          placeholder="Custom URL slug (auto-generated if blank)"
+          className="input-field text-sm"
+        />
+        <input
+          value={form.tagsText}
+          onChange={(e) => setForm((f) => ({ ...f, tagsText: e.target.value }))}
+          placeholder="Tags (comma-separated: Resume, Careers, AI)"
+          className="input-field text-sm"
+        />
+        <input
+          value={form.coverImage}
+          onChange={(e) => setForm((f) => ({ ...f, coverImage: e.target.value }))}
+          placeholder="Cover Image URL (https://...)"
+          className="input-field text-sm"
+        />
+        <div className="relative">
+          <Video className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+          <input
+            value={form.videoUrl}
+            onChange={(e) => setForm((f) => ({ ...f, videoUrl: e.target.value }))}
+            placeholder="Video Embed URL (YouTube, Vimeo, or .mp4)"
+            className="input-field !pl-10 text-sm"
+          />
+        </div>
+        <textarea
+          value={form.excerpt}
+          onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))}
+          placeholder="Short summary / excerpt shown on /blog cards..."
+          rows={2}
+          className="input-field md:col-span-2 text-sm"
+        />
+      </div>
+
+      {/* View Mode Switcher + Rich Toolbar */}
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-stone-50 px-3 py-2">
+          <div className="flex flex-wrap gap-1">
+            {toolbarButtons.map((btn) => {
+              const Icon = btn.icon;
+              return (
+                <button
+                  key={btn.label}
+                  type="button"
+                  title={btn.label}
+                  aria-label={btn.label}
+                  onClick={btn.action}
+                  className="rounded-lg p-2 text-stone-600 hover:bg-white hover:text-blue-600 transition min-w-[36px] min-h-[36px] flex items-center justify-center"
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 text-xs font-bold">
+            {(['edit', 'split', 'preview'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setViewMode(m)}
+                className={`rounded-lg px-2.5 py-1 capitalize transition ${
+                  viewMode === m ? 'bg-blue-600 text-white' : 'text-stone-500 hover:text-stone-900'
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={`grid ${viewMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'} divide-y lg:divide-y-0 lg:divide-x divide-[var(--border)]`}>
+          {viewMode !== 'preview' && (
+            <div
+              ref={editorRef}
+              contentEditable
+              suppressContentEditableWarning
+              onInput={(e) => setForm((f) => ({ ...f, contentHtml: e.currentTarget.innerHTML }))}
+              className="min-h-[320px] p-5 outline-none text-sm leading-relaxed space-y-3"
+              aria-label="Blog article rich text editor"
+            />
+          )}
+          {viewMode !== 'edit' && (
+            <div className="min-h-[320px] p-5 bg-stone-50/40 space-y-4">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                <Eye className="h-3.5 w-3.5" /> Live Preview
+              </div>
+              {form.coverImage && /^https?:\/\//i.test(form.coverImage) && (
+                <img src={form.coverImage} alt="Preview cover" className="w-full max-h-56 object-cover rounded-xl" />
+              )}
+              <h3 className="text-2xl font-extrabold">{form.title || 'Untitled Article'}</h3>
+              <div
+                className="text-sm text-stone-700 leading-relaxed space-y-3 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-bold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-blue-500 [&_blockquote]:pl-4 [&_blockquote]:italic"
+                dangerouslySetInnerHTML={{ __html: form.contentHtml }}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Live Google SERP SEO Preview */}
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 space-y-4">
+        <div className="flex items-center gap-2 font-bold text-sm">
+          <Search className="h-4 w-4 text-blue-600" /> Advanced SEO &amp; Google SERP Preview
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <input
+            value={form.seoTitle}
+            onChange={(e) => setForm((f) => ({ ...f, seoTitle: e.target.value }))}
+            placeholder="SEO Meta Title (recommended: 50–60 chars)"
+            className="input-field text-sm"
+          />
+          <input
+            value={form.seoDescription}
+            onChange={(e) => setForm((f) => ({ ...f, seoDescription: e.target.value }))}
+            placeholder="SEO Meta Description (recommended: 120–160 chars)"
+            className="input-field text-sm"
+          />
+        </div>
+        <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-1 max-w-2xl">
+          <p className="text-xs text-emerald-700">dreamssync.vercel.app › blog › {form.slug || 'your-post-slug'}</p>
+          <p className="text-lg font-medium text-blue-700 leading-snug">{form.seoTitle || form.title || 'Your Article Title | DreamSync'}</p>
+          <p className="text-xs text-stone-600 line-clamp-2">{form.seoDescription || form.excerpt || 'Your meta description will appear here in Google search results.'}</p>
+        </div>
+      </div>
+    </div>
+  );
+}

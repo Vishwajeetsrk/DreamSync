@@ -113,6 +113,7 @@ export default function Dashboard() {
             {tools.map((tool, i) => (
               <motion.div 
                 key={i}
+                data-tour={tool.href.replace(/^\//, '')}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}

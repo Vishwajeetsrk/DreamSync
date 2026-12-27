@@ -21,11 +21,13 @@ import {
   FileText,
   Plug,
   Sparkles,
+  BookOpen,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
+import AdminBlogStudio from '@/components/AdminBlogStudio';
 
-type Tab = 'overview' | 'users' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
+type Tab = 'overview' | 'users' | 'blog' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
 
 interface HealthPayload {
   checkedAt: string;
@@ -321,8 +323,12 @@ export default function AdminCommandCenterPage() {
       <div className="max-w-xl mx-auto my-20 rounded-3xl border border-[var(--border)] bg-[var(--card-bg)] p-10 text-center space-y-5">
         <Shield className="h-12 w-12 mx-auto text-blue-600" />
         <h1 className="text-2xl font-bold">Admin Command Center</h1>
-        <p className="text-sm text-stone-500">Sign in with a verified administrator account to manage users, system health, skills, connectors, and audit logs.</p>
-        <Link href="/login" className="btn-primary inline-block">Sign In</Link>
+        <p className="text-sm text-stone-500">
+          Sign in with your verified administrator account (<code className="bg-stone-100 px-1.5 py-0.5 rounded">ADMIN_EMAILS</code>) via <strong>Google</strong>, <strong>GitHub</strong>, or Email/Password.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href="/login" className="btn-primary">Sign In</Link>
+        </div>
       </div>
     );
   }
@@ -330,6 +336,7 @@ export default function AdminCommandCenterPage() {
   const tabs: Array<{ id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'overview', label: 'Overview', icon: Sliders },
     { id: 'users', label: 'Users & Roles', icon: Users },
+    { id: 'blog', label: 'Blog Studio', icon: BookOpen },
     { id: 'health', label: 'Fix Center', icon: Activity },
     { id: 'skills', label: 'AI Skills', icon: Sparkles },
     { id: 'connectors', label: 'Connectors', icon: Plug },
@@ -619,6 +626,11 @@ export default function AdminCommandCenterPage() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* BLOG STUDIO */}
+      {tab === 'blog' && (
+        <AdminBlogStudio getAuthHeaders={() => getAuthHeaders(false)} onNotify={showToast} />
       )}
 
       {/* FIX CENTER */}

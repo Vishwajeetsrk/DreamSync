@@ -53,6 +53,7 @@ export default function Navbar() {
   ];
 
   const mainLinks = [
+    { name: 'Blog', href: '/blog' },
     { name: 'About', href: '/about' },
     { name: 'Community', href: '/community', icon: Users },
     { name: 'Support', href: '/donate' },

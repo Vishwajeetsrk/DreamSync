@@ -43,6 +43,7 @@ export default function Footer() {
         <div className="space-y-6">
           <h4 className="text-sm font-bold text-stone-900 uppercase tracking-widest">Connect</h4>
           <ul className="space-y-4 text-sm font-semibold text-stone-500">
+            <li><Link href="/blog" className="hover:text-blue-600 transition-colors">Blog &amp; Guides</Link></li>
             <li><Link href="/about" className="hover:text-blue-600 transition-colors">About Story</Link></li>
             <li><Link href="/community" className="hover:text-blue-600 transition-colors">Join Community</Link></li>
             <li><Link href="/team" className="hover:text-blue-600 transition-colors">Meet the Team</Link></li>

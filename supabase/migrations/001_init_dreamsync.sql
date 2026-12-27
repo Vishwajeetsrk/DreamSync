@@ -152,3 +152,33 @@ drop policy if exists "feedback_insert_any_auth" on public.feedback_reports;
 create policy "feedback_insert_any_auth"
   on public.feedback_reports for insert
   with check (auth.uid() is not null);
+
+
+-- 6. Admin Blog Studio Posts (public read for published only; writes via service_role)
+create table if not exists public.blog_posts (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  title text not null,
+  excerpt text not null default '',
+  content_html text not null default '',
+  cover_image text not null default '',
+  video_url text not null default '',
+  author_name text not null default 'DreamSync Team',
+  tags text[] not null default '{}',
+  seo_title text not null default '',
+  seo_description text not null default '',
+  status text not null default 'draft' check (status in ('draft', 'published')),
+  read_minutes integer not null default 1 check (read_minutes >= 1),
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_blog_posts_status_updated on public.blog_posts (status, updated_at desc);
+
+alter table public.blog_posts enable row level security;
+
+drop policy if exists "blog_posts_public_read_published" on public.blog_posts;
+create policy "blog_posts_public_read_published"
+  on public.blog_posts for select
+  using (status = 'published');
