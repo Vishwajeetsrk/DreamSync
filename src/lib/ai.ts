@@ -140,7 +140,12 @@ async function callGroq(messages: AIMessage[], opts: AIOptions): Promise<Provide
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new Error('GROQ_API_KEY not configured');
 
-  const models = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+  // Verified live models available on Groq (Dec 2026)
+  const models = [
+    'openai/gpt-oss-120b',
+    'qwen/qwen3.8-27b',
+    'openai/gpt-oss-20b',
+  ];
   let lastError = '';
   let lastStatus = 0;
   const start = Date.now();
@@ -248,61 +253,70 @@ async function callGemini(messages: AIMessage[], opts: AIOptions): Promise<Provi
   throw new Error(`Gemini failed: ${lastError}`);
 }
 
-// ─── OPENAI (Tertiary Backup) ─────────────────────────────────────
+// ─── OPENAI (Secondary Backup) ────────────────────────────────────
 async function callOpenAI(messages: AIMessage[], opts: AIOptions): Promise<ProviderResult> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error('OPENAI_API_KEY not configured');
 
-  const start = Date.now();
+  const models = ['gpt-5.2', 'gpt-5.5'];
+  let lastError = '';
   let lastStatus = 0;
-  try {
-    const body: Record<string, unknown> = {
-      model: 'gpt-4o-mini',
-      messages,
-      temperature: opts.temperature ?? 0.7,
-      max_tokens: opts.maxTokens ?? 2048,
-      ...(opts.jsonMode ? { response_format: { type: 'json_object' } } : {}),
-    };
+  const start = Date.now();
 
-    const res = await fetchWithTimeout(
-      'https://api.openai.com/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: JSON.stringify(body),
-      },
-      opts.timeoutMs ?? 18_000
-    );
+  for (const model of models) {
+    try {
+      const body: Record<string, unknown> = {
+        model,
+        messages,
+        temperature: opts.temperature ?? 0.7,
+        max_completion_tokens: opts.maxTokens ?? 2048,
+        ...(opts.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      };
 
-    lastStatus = res.status;
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error(`OpenAI ${res.status}: ${err.slice(0, 200)}`);
+      const res = await fetchWithTimeout(
+        'https://api.openai.com/v1/chat/completions',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          body: JSON.stringify(body),
+        },
+        opts.timeoutMs ?? 18_000
+      );
+
+      lastStatus = res.status;
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`OpenAI ${model} ${res.status}: ${err.slice(0, 200)}`);
+      }
+
+      const data = await res.json();
+      const content = data.choices?.[0]?.message?.content;
+      if (!content) throw new Error(`OpenAI ${model} returned empty content`);
+      const latencyMs = Date.now() - start;
+      recordHealth('openai', true, latencyMs);
+      return { content, provider: `openai:${model}`, latencyMs };
+    } catch (e: unknown) {
+      lastError = e instanceof Error ? e.message : String(e);
+      console.warn(`[AI] OpenAI ${model} failed →`, lastError.slice(0, 140));
     }
-
-    const data = await res.json();
-    const content = data.choices?.[0]?.message?.content;
-    if (!content) throw new Error('OpenAI returned empty content');
-    const latencyMs = Date.now() - start;
-    recordHealth('openai', true, latencyMs);
-    return { content, provider: 'openai:gpt-4o-mini', latencyMs };
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    recordHealth('openai', false, Date.now() - start, msg, lastStatus);
-    throw new Error(`OpenAI failed: ${msg}`);
   }
+
+  recordHealth('openai', false, Date.now() - start, lastError, lastStatus);
+  throw new Error(`OpenAI failed: ${lastError}`);
 }
 
-// ─── OPENROUTER (Fallback) ────────────────────────────────────────
+// ─── OPENROUTER (Free Fallback) ───────────────────────────────────
 async function callOpenRouter(messages: AIMessage[], opts: AIOptions): Promise<ProviderResult> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new Error('OPENROUTER_API_KEY not configured');
 
+  // Verified live free models on OpenRouter (Dec 2026)
   const models = [
-    'meta-llama/llama-3.3-70b-instruct:free',
-    'qwen/qwen-2.5-72b-instruct:free',
-    'openai/gpt-4o-mini',
-    'anthropic/claude-3-haiku',
+    'google/gemma-4-31b-it:free',
+    'google/gemma-4-26b-a4b-it:free',
+    'nvidia/nemotron-3-ultra-550b-a55b:free',
+    'nvidia/nemotron-3.5-lightning:free',
+    'z-ai/glm-5.3:free',
   ];
 
   let lastError = '';
@@ -380,9 +394,9 @@ export async function callAI(messages: AIMessage[], opts: AIOptions = {}): Promi
 
   const providers = [
     { name: 'Groq', fn: () => callGroq(safeMessages, opts) },
-    { name: 'Gemini', fn: () => callGemini(safeMessages, opts) },
-    { name: 'OpenAI', fn: () => callOpenAI(safeMessages, opts) },
     { name: 'OpenRouter', fn: () => callOpenRouter(safeMessages, opts) },
+    { name: 'OpenAI', fn: () => callOpenAI(safeMessages, opts) },
+    { name: 'Gemini', fn: () => callGemini(safeMessages, opts) },
   ];
 
   for (const p of providers) {
