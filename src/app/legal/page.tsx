@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ShieldCheck, FileText, RefreshCcw, ArrowRight, Scale } from 'lucide-react';
 import type { Metadata } from 'next';
+import TermsConditionsDialog from '@/components/ui/terms-conditions-dialog';
 
 export const metadata: Metadata = {
   title: 'Legal Center | DreamSync',
@@ -62,6 +63,16 @@ export default function LegalCenterPage() {
           );
         })}
       </div>
+
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-bold text-lg">Interactive Terms Acknowledgement</h2>
+            <p className="text-sm text-stone-500">Review our full DPDP Act 2023/2025 compliant terms in a scroll-to-accept dialog.</p>
+          </div>
+          <TermsConditionsDialog />
+        </div>
+      </section>
 
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-3">
         <h2 className="font-bold text-lg">Data Export &amp; Account Deletion</h2>
