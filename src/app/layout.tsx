@@ -6,6 +6,7 @@ import Footer from '@/components/Footer';
 import AIAssistant from '@/components/AIAssistant';
 import CookieConsent from '@/components/CookieConsent';
 import BottomNavBar from '@/components/ui/bottom-nav-bar';
+import NetworkStatusBanner from '@/components/NetworkStatusBanner';
 import { AuthProvider } from '@/context/AuthContext';
 import SessionWrapper from '@/components/SessionWrapper';
 import { LanguageProvider } from '@/context/LanguageContext';
@@ -118,6 +119,7 @@ export default function RootLayout({
         <SessionWrapper>
           <AuthProvider>
             <LanguageProvider>
+              <NetworkStatusBanner />
               <Navbar />
               <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 mt-24 pb-24 lg:pb-8">
                 {children}
