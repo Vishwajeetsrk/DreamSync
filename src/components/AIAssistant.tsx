@@ -4,6 +4,9 @@ import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, X, Send, Loader2, Sparkles, HelpCircle, Search, Menu, ExternalLink, ArrowRight, User, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { auth } from '@/lib/firebase';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -12,9 +15,11 @@ interface Message {
 }
 
 export default function AIAssistant() {
+  const pathname = usePathname();
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', content: "Hi! I'm your DreamSync Guide. 🌸 I can help you find jobs, build a resume, or just chat about your future. What's on your mind today?" }
+    { role: 'assistant', content: "Hi! I'm your DreamSync Guide. I know every tool, rule, and setting on DreamSync — ask me about jobs, your resume, your Real Profile Score, or how to fix any issue!" }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -26,33 +31,43 @@ export default function AIAssistant() {
     }
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim() || loading) return;
+  const handleSend = async (overrideText?: string) => {
+    const userMsg = (overrideText ?? input).trim();
+    if (!userMsg || loading) return;
 
-    const userMsg = input.trim();
     setInput('');
     setMessages(prev => [...prev, { role: 'user', content: userMsg }]);
     setLoading(true);
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      try {
+        const token = await auth.currentUser?.getIdToken?.();
+        if (token) headers.Authorization = `Bearer ${token}`;
+      } catch {
+        // Optional auth for personalized context
+      }
+
       const response = await fetch('/api/career-agent', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
+        headers,
+        body: JSON.stringify({
+          mode: 'guide',
+          currentPath: pathname || '/',
           messages: [...messages, { role: 'user', content: userMsg }],
-          context: 'Support Mode: Be empathetic, helpful, and guide user to Resume, Roadmap, or Ikigai tools.'
+          context: `User is currently on page: ${pathname || '/'}`,
         }),
       });
 
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Failed');
 
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
+      setMessages(prev => [...prev, {
+        role: 'assistant',
         content: data.reply,
         links: data.jobLinks || []
       }]);
-    } catch (error: any) {
+    } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: "I'm sorry, I'm having a little trouble connecting. Could you please try again in a moment?" }]);
     } finally {
       setLoading(false);
@@ -154,11 +169,21 @@ export default function AIAssistant() {
                     {/* Links */}
                     {msg.role === 'assistant' && msg.links && msg.links.length > 0 && (
                       <div className="mt-6 flex flex-col gap-2">
-                         {msg.links.map((link, li) => (
-                            <Link key={li} href={link.url} target="_blank" className="flex items-center justify-between p-4 bg-white rounded-2xl border border-stone-100 text-xs font-bold text-blue-600 hover:border-blue-200 shadow-sm group">
-                               {link.label} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                            </Link>
-                         ))}
+                         {msg.links.map((link, li) => {
+                            const isExternal = link.url.startsWith('http');
+                            return (
+                              <Link
+                                key={li}
+                                href={link.url}
+                                target={isExternal ? '_blank' : undefined}
+                                rel={isExternal ? 'noopener noreferrer' : undefined}
+                                onClick={() => { if (!isExternal) setIsOpen(false); }}
+                                className="flex items-center justify-between p-4 bg-white rounded-2xl border border-stone-100 text-xs font-bold text-blue-600 hover:border-blue-200 shadow-sm group"
+                              >
+                                 {link.label} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                              </Link>
+                            );
+                         })}
                       </div>
                     )}
                   </motion.div>
@@ -175,8 +200,19 @@ export default function AIAssistant() {
 
             {/* Quick Suggestions */}
             <div className="px-6 py-4 flex gap-3 overflow-x-auto bg-stone-50/30 border-t border-stone-50 scrollbar-hide">
-               {['Find my Ikigai', 'Improve Resume', 'Build Portfolio', 'Job Sites'].map((txt) => (
-                  <button key={txt} onClick={() => setInput(txt)} className="whitespace-nowrap px-4 py-2 bg-white border border-stone-100 text-stone-500 text-[11px] font-bold rounded-full hover:border-blue-200 hover:text-blue-600 shadow-sm transition-all active:scale-95">
+               {[
+                 'Find my Ikigai',
+                 'Improve Resume',
+                 'My Profile Score',
+                 'Fix Login Issue',
+                 'About DreamSync',
+                 'Community Rules',
+               ].map((txt) => (
+                  <button
+                    key={txt}
+                    onClick={() => handleSend(txt)}
+                    className="whitespace-nowrap px-4 py-2 bg-white border border-stone-100 text-stone-500 text-[11px] font-bold rounded-full hover:border-blue-200 hover:text-blue-600 shadow-sm transition-all active:scale-95"
+                  >
                     {txt}
                   </button>
                 ))}
@@ -194,7 +230,7 @@ export default function AIAssistant() {
                   className="w-full bg-transparent p-4 pr-14 text-stone-800 text-[14px] font-medium placeholder:text-stone-300 focus:outline-none"
                 />
                 <button 
-                  onClick={handleSend}
+                  onClick={() => handleSend()}
                   disabled={loading || !input.trim()}
                   className="absolute right-1 w-12 h-12 bg-blue-600 text-white rounded-xl flex items-center justify-center disabled:opacity-30 shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all active:scale-95"
                 >

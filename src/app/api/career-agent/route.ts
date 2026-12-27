@@ -8,6 +8,9 @@ import { z } from 'zod';
 import { callAI, parseJSON } from '@/lib/ai';
 import { validateCareerInput } from '@/lib/aiGuard';
 import { searchWeb } from '@/lib/serper';
+import { verifyRequestCaller } from '@/lib/auth-utils';
+import { getCreditAccount } from '@/lib/ai-credits';
+import { buildDreamSyncGuidePrompt } from '@/lib/dreamsync-knowledge';
 
 const MessageSchema = z.object({
   role: z.enum(['user', 'assistant']),
@@ -17,6 +20,8 @@ const MessageSchema = z.object({
 const BodySchema = z.object({
   messages: z.array(MessageSchema),
   context: z.string().optional(),
+  mode: z.enum(['career', 'guide']).optional(),
+  currentPath: z.string().max(200).optional(),
 });
 
 const SYSTEM_PROMPT = `You are "AI Career Agent" — a high-efficiency career coach. You MUST follow the Direct Answer Protocol:
@@ -85,13 +90,27 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const { messages, context = '' } = parsed.data;
+    const { messages, context = '', mode = 'career', currentPath } = parsed.data;
+
+    let systemPrompt = SYSTEM_PROMPT;
+    if (mode === 'guide') {
+      const caller = await verifyRequestCaller(req).catch(() => null);
+      const credits = caller ? await getCreditAccount(caller.uid).catch(() => null) : null;
+      systemPrompt = await buildDreamSyncGuidePrompt({
+        currentPath,
+        userName: caller?.name || caller?.email?.split('@')[0] || null,
+        role: caller?.role || null,
+        creditBalance: credits?.balance ?? null,
+        usedThisMonth: credits?.usedThisMonth ?? null,
+      });
+    }
+
     const { content, provider } = await callAI([
-      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: systemPrompt },
       ...(searchContext ? [{ role: 'user' as const, content: searchContext }] : []),
       ...(context ? [{ role: 'user' as const, content: `Context: ${context}` }] : []),
       ...messages.map(m => ({ role: m.role, content: m.content }))
-    ], { jsonMode: true });
+    ], { jsonMode: true, skipCache: mode === 'guide' });
 
     return NextResponse.json({ ...parseJSON<any>(content), _provider: provider });
   } catch (error: any) {
