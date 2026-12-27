@@ -5,7 +5,7 @@ import { safeRedisGet, safeRedisSet } from '@/lib/ratelimit';
 
 const safeAvatarUrl = z
   .string()
-  .max(400_000)
+  .max(600_000)
   .refine(
     (val) =>
       val === '' ||
@@ -34,7 +34,7 @@ const ProfileUpdateSchema = z.object({
     skills: z.union([z.array(z.string().max(60)).max(50), z.string().max(1000)]).optional(),
     linkedin: safeOptionalUrl.optional(),
     github: safeOptionalUrl.optional(),
-    resume_url: z.string().max(2_000_000).optional(),
+    resume_url: z.string().max(4_200_000).optional(),
     resume_name: z.string().max(200).optional(),
     language: z.enum(['en', 'hi']).optional(),
     timezone: z.string().max(64).optional(),

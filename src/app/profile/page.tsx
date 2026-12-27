@@ -41,6 +41,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
+import {
+  compressImage,
+  formatBytes,
+  MAX_PDF_FALLBACK_BYTES,
+  MAX_PDF_STORAGE_BYTES,
+} from '@/lib/media-compress';
 
 function ProfileContent() {
   const { language, setLanguage, t } = useLanguage();
@@ -93,28 +99,6 @@ function ProfileContent() {
     }
     return headers;
   };
-
-  const compressImageToDataUrl = (file: File, maxSize = 320, quality = 0.82): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Failed to read image file'));
-      reader.onload = () => {
-        const img = new window.Image();
-        img.onerror = () => reject(new Error('Invalid image file'));
-        img.onload = () => {
-          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return reject(new Error('Canvas unavailable'));
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', quality));
-        };
-        img.src = reader.result as string;
-      };
-      reader.readAsDataURL(file);
-    });
 
   useEffect(() => {
     if (!message) return;
@@ -221,8 +205,8 @@ function ProfileContent() {
       setMessage({ type: 'error', text: 'Please upload a PDF file only' });
       return;
     }
-    if (file.size > 1.5 * 1024 * 1024) {
-      setMessage({ type: 'error', text: 'Please upload a PDF smaller than 1.5 MB.' });
+    if (file.size > MAX_PDF_STORAGE_BYTES) {
+      setMessage({ type: 'error', text: `Please upload a PDF smaller than ${formatBytes(MAX_PDF_STORAGE_BYTES)}.` });
       return;
     }
 
@@ -234,10 +218,18 @@ function ProfileContent() {
       setResumeUrl(url);
       setResumeName(file.name);
       await setDoc(doc(db, 'users', userId), { resume_url: url, resume_name: file.name }, { merge: true });
-      setMessage({ type: 'success', text: 'Resume uploaded successfully' });
+      setMessage({ type: 'success', text: `Resume uploaded successfully (${formatBytes(file.size)})` });
       setResumeUploading(false);
     } catch (err: any) {
       console.warn('[Profile] Firebase Storage upload failed, trying base64 API sync:', err.message);
+      if (file.size > MAX_PDF_FALLBACK_BYTES) {
+        setMessage({
+          type: 'error',
+          text: `Cloud storage is unavailable right now. Fallback PDF limit is ${formatBytes(MAX_PDF_FALLBACK_BYTES)}.`,
+        });
+        setResumeUploading(false);
+        return;
+      }
       const reader = new FileReader();
       reader.onloadend = async () => {
         const base64data = reader.result as string;
@@ -283,45 +275,53 @@ function ProfileContent() {
 
     setUploading(true);
     try {
-      const storageRef = ref(storage, `avatars/${userId}`);
-      await uploadBytes(storageRef, file);
-      const url = await getDownloadURL(storageRef);
-      setAvatarUrl(url);
-      if (auth.currentUser) {
-        await updateProfile(auth.currentUser, { photoURL: url }).catch(() => {});
-      }
-      await setDoc(doc(db, 'users', userId), { avatar_url: url }, { merge: true });
-      setMessage({ type: 'success', text: 'Photo updated successfully' });
-    } catch (err: any) {
-      console.warn('[Profile] Photo upload failed, trying compressed base64 sync:', err.message);
+      const compressed = await compressImage(file, 'avatar');
+      const savings = `${formatBytes(compressed.originalBytes)} → ${formatBytes(compressed.compressedBytes)}`;
+
+      // Try direct Firebase Storage upload first (uploads compact high-quality WebP/JPEG)
       try {
-        const compressed = await compressImageToDataUrl(file, 320, 0.82);
-        let saved = false;
-        try {
-          await setDoc(doc(db, 'users', userId), { avatar_url: compressed }, { merge: true });
-          saved = true;
-        } catch {
-          // Fall through to authenticated API route
+        const res = await fetch(compressed.dataUrl);
+        const blob = await res.blob();
+        const storageRef = ref(storage, `avatars/${userId}`);
+        await uploadBytes(storageRef, blob, { contentType: compressed.mimeType });
+        const url = await getDownloadURL(storageRef);
+        await setDoc(doc(db, 'users', userId), { avatar_url: url }, { merge: true });
+        if (auth.currentUser) {
+          await updateProfile(auth.currentUser, { photoURL: url }).catch(() => {});
         }
-        if (!saved) {
-          const res = await fetch('/api/profile', {
-            method: 'POST',
-            headers: await getAuthHeaders(),
-            body: JSON.stringify({
-              userId,
-              profile: { avatar_url: compressed }
-            })
-          });
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.details || errData.error || 'API Sync Failed');
-          }
-        }
-        setAvatarUrl(compressed);
-        setMessage({ type: 'success', text: 'Photo updated successfully' });
-      } catch (dbErr: any) {
-        setMessage({ type: 'error', text: 'Failed to upload photo: ' + dbErr.message });
+        setAvatarUrl(url);
+        setMessage({ type: 'success', text: `Photo updated (${savings})` });
+        return;
+      } catch (storageErr: any) {
+        console.warn('[Profile] Storage upload failed, using compressed sync:', storageErr?.message);
       }
+
+      // Fallback: Firestore or authenticated API route
+      let saved = false;
+      try {
+        await setDoc(doc(db, 'users', userId), { avatar_url: compressed.dataUrl }, { merge: true });
+        saved = true;
+      } catch {
+        // Fall through to authenticated API route
+      }
+      if (!saved) {
+        const apiRes = await fetch('/api/profile', {
+          method: 'POST',
+          headers: await getAuthHeaders(),
+          body: JSON.stringify({
+            userId,
+            profile: { avatar_url: compressed.dataUrl }
+          })
+        });
+        if (!apiRes.ok) {
+          const errData = await apiRes.json().catch(() => ({}));
+          throw new Error(errData.details || errData.error || 'API Sync Failed');
+        }
+      }
+      setAvatarUrl(compressed.dataUrl);
+      setMessage({ type: 'success', text: `Photo updated (${savings})` });
+    } catch (dbErr: any) {
+      setMessage({ type: 'error', text: 'Failed to upload photo: ' + dbErr.message });
     } finally {
       setUploading(false);
     }

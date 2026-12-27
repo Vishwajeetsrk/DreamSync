@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Eye, EyeOff, Plus, Save, Share2, Trash2, Users, BarChart3, Upload, Linkedin } from 'lucide-react';
 import { DEFAULT_SITE_CONFIG, type SiteConfig } from '@/lib/site-config';
+import { compressImage, formatBytes } from '@/lib/media-compress';
 
 interface Props {
   getAuthHeaders: () => Promise<HeadersInit>;
@@ -84,35 +85,21 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
     }));
   };
 
-  // Client-side smart resize/compress for laptop & mobile image uploads
-  const handleImageUpload = (memberId: string, file: File | undefined) => {
+  // Client-side smart WebP/JPEG compression preserving crisp quality
+  const handleImageUpload = async (memberId: string, file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      onNotify('Please select a valid image file (PNG, JPG, WebP).');
-      return;
+    try {
+      const result = await compressImage(file, 'team');
+      setConfig((c) => ({
+        ...c,
+        team: c.team.map((t) => (t.id === memberId ? { ...t, image: result.dataUrl } : t)),
+      }));
+      onNotify(
+        `Photo compressed (${formatBytes(result.originalBytes)} → ${formatBytes(result.compressedBytes)}) — click "Save All Changes" to publish.`
+      );
+    } catch (err: any) {
+      onNotify(err?.message || 'Failed to process image.');
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 320;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const compressed = canvas.toDataURL('image/jpeg', 0.82);
-        setConfig((c) => ({
-          ...c,
-          team: c.team.map((t) => (t.id === memberId ? { ...t, image: compressed } : t)),
-        }));
-        onNotify('Photo uploaded & compressed — click "Save All Changes" to publish.');
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
   };
 
   return (

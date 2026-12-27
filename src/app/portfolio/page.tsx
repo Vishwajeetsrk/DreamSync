@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { compressImage } from '@/lib/media-compress';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Globe, Plus, Trash2, Download, ChevronRight, ChevronLeft,
@@ -237,12 +238,14 @@ export default function PortfolioGenerator() {
   const removeWork = (i: number) => setWorkExp(w => w.filter((_, idx) => idx !== i));
   const updateWork = (i: number, f: keyof WorkExp, v: string | boolean) => setWorkExp(w => w.map((x, idx) => idx === i ? { ...x, [f]: v } : x));
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setProfileImage(reader.result as string);
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const result = await compressImage(file, 'portfolio');
+      setProfileImage(result.dataUrl);
+    } catch (err: any) {
+      setGenError(err?.message || 'Please upload a valid image (up to 15 MB).');
     }
   };
 
