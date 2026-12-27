@@ -4,7 +4,7 @@ export default function Terms() {
       <div className="max-w-4xl mx-auto space-y-12 bg-white border border-stone-100 p-8 md:p-16 rounded-[2.5rem] shadow-xl shadow-stone-200/50">
         <header className="border-b border-stone-100 pb-10">
           <h1 className="text-4xl md:text-5xl font-extrabold text-stone-900 tracking-tight mb-4">Terms of Service</h1>
-          <p className="text-sm font-bold text-stone-400 uppercase tracking-widest">Last updated: April 2026</p>
+          <p className="text-sm font-bold text-stone-400 uppercase tracking-widest">Last updated: December 2026</p>
         </header>
         
         <div className="space-y-10 text-stone-600 leading-relaxed">

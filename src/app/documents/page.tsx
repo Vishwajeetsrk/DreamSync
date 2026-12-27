@@ -120,7 +120,7 @@ const skillGuides = [
     icon: Sparkles,
     color: "bg-blue-50",
     text: "text-blue-600",
-    level: "2026 Core Demand",
+    level: "2026–2027 Core Demand",
     duration: "2–3 months",
     skills: ["Prompt Engineering", "Fine-tuning LLMs", "RAG Systems", "Vector DBs"],
     jobs: "https://www.naukri.com/generative-ai-jobs",

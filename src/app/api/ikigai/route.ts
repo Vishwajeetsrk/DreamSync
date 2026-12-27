@@ -26,7 +26,7 @@ If the user provides inputs related to illegal or unethical activities, you MUST
 DIAGNOSTIC FRAMEWORK:
 1. WHAT YOU LOVE (The Passion Core)
 2. WHAT YOU ARE EXPERT AT (The Professional Stack)
-3. WHAT THE MARKET DEMANDS in 2026 (The Mission/Need)
+3. WHAT THE MARKET DEMANDS in 2026 & upcoming 2027 (The Mission/Need)
 4. WHAT PAYS ELITE SALARIES (The Financial Vocation)
 
 Analyze user inputs to identify their "Ikigai" — the ultimate sweet spot where these four quadrants achieve perfect equilibrium.
@@ -39,7 +39,7 @@ RESPONSE FORMAT (Strict JSON):
     "title": "ELITE CAREER TITLE",
     "description": "Why this specific high-growth sector aligns with their psychological and technical profile.",
     "whyFits": ["Specific Point 1", "Specific Point 2", "Specific Point 3"],
-    "salaryRange": "₹X LPA – ₹Y LPA (Actual 2026 Data)",
+    "salaryRange": "₹X LPA – ₹Y LPA (2026/2027 India Market Data)",
     "marketDemand": "Extreme | High | Stable"
   },
   "multipleCareerOptions": ["Role 1", "Role 2", "Role 3"],
@@ -103,7 +103,7 @@ SKILLS: ${sanitized.skills.join(', ')}
 WORLD NEEDS: ${sanitized.marketNeeds.join(', ')}
 INCOME GOALS: ${sanitized.incomeGoals}
 
-Analyze these and find my ideal Ikigai path for the 2026 Indian job market.`;
+Analyze these and find my ideal Ikigai path for the 2026 & upcoming 2027 Indian job market.`;
 
   // 5. Call AI
   try {

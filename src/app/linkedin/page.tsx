@@ -265,7 +265,7 @@ export default function LinkedInOptimizer() {
                  <div className="md:col-span-8 space-y-8">
                     <div className="space-y-2">
                        <h2 className="text-3xl font-extrabold tracking-tight">Optimization Report</h2>
-                       <p className="text-stone-400 font-medium">We&apos;ve analyzed your profile against 2026 hiring trends.</p>
+                       <p className="text-stone-400 font-medium">We&apos;ve analyzed your profile against 2026–2027 hiring trends.</p>
                     </div>
                     <div className="flex flex-wrap gap-8 justify-start">
                        {Object.entries(result.scoreBreakdown).map(([k, v]) => (
@@ -386,7 +386,7 @@ export default function LinkedInOptimizer() {
                        <div className="p-4 bg-white/20 rounded-[1.5rem]"><Globe className="w-10 h-10" /></div>
                        <div className="space-y-2">
                           <h4 className="text-2xl font-bold tracking-tight">Ready for work</h4>
-                          <p className="text-stone-300 font-medium">Your profile now meets the 2026 industry standards for professional readiness.</p>
+                          <p className="text-stone-300 font-medium">Your profile now meets 2026–2027 industry standards for professional readiness.</p>
                        </div>
                        <button onClick={() => { setResult(null); window.scrollTo({top:0, behavior:'smooth'}); }} className="w-full py-4 bg-white text-blue-600 font-extrabold rounded-2xl hover:bg-blue-50 transition-all text-sm">
                           Start Over

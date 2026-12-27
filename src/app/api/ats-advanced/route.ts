@@ -63,7 +63,7 @@ Analyze the resume and return ONLY a JSON object with this exact schema — no m
       "suggestions": ["<how to improve for this company>"]
     }
   ],
-  "improved_resume_markdown": "<Write a 2026-format, markdown-styled optimized resume content and suggestions here>"
+  "improved_resume_markdown": "<Write a 2026/2027-ready, markdown-styled optimized resume content and suggestions here>"
 }
 
 Grading Context: 

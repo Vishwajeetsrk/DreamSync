@@ -52,7 +52,7 @@ const suggestions = [
   "Improve My LinkedIn",
   "Check Resume Score",
   "Higher Salary Roles",
-  "Career Roadmap 2026"
+  "Career Roadmap 2026–2027"
 ];
 
 // --- Flowchart ---
@@ -332,7 +332,7 @@ export default function CareerAgent() {
                 </div>
                  <div className="space-y-4">
                     <h2 className="text-2xl font-extrabold text-stone-800 tracking-tight">How can I help you grow today?</h2>
-                    <p className="text-stone-400 font-medium max-w-sm mx-auto">Explore salary info, get job suggestions, or build your 2026 roadmap with me.</p>
+                    <p className="text-stone-400 font-medium max-w-sm mx-auto">Explore salary info, get live job suggestions, or build your 2026–2027 roadmap with me.</p>
                  </div>
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-lg px-2">
                     {suggestions.map((s, i) => (
@@ -354,7 +354,7 @@ export default function CareerAgent() {
                      </div>
                      <div className="bg-white border border-stone-100 p-6 rounded-[1.75rem] shadow-sm flex items-center gap-4">
                         <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-                        <p className="text-sm font-bold text-stone-400 animate-pulse uppercase tracking-widest">Searching 2026 Job Data...</p>
+                        <p className="text-sm font-bold text-stone-400 animate-pulse uppercase tracking-widest">Searching Live 2026–2027 Job Data...</p>
                      </div>
                   </div>
                 )}

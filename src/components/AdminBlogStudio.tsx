@@ -307,7 +307,7 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
         <input
           value={form.title}
           onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-          placeholder="Article Title (e.g. How to Beat ATS in 2026)"
+          placeholder="Article Title (e.g. How to Beat ATS in 2027)"
           className="input-field md:col-span-2 font-bold text-lg"
         />
         <input
