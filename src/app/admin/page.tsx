@@ -31,6 +31,7 @@ import AdminEmailStudio from '@/components/AdminEmailStudio';
 import AdminCommunityStudio from '@/components/AdminCommunityStudio';
 import AdminSiteStudio from '@/components/AdminSiteStudio';
 import AdminFeedbackStudio from '@/components/AdminFeedbackStudio';
+import AdminUsersPanel from '@/components/AdminUsersPanel';
 import { signIn as nextAuthSignIn } from 'next-auth/react';
 
 type Tab = 'overview' | 'users' | 'feedback' | 'blog' | 'email' | 'community' | 'site' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
@@ -259,7 +260,10 @@ export default function AdminCommandCenterPage() {
     }
   };
 
-  const updateUser = async (userId: string, patch: { role?: AdminUser['role']; suspended?: boolean; grantCredits?: number }) => {
+  const updateUser = async (
+    userId: string,
+    patch: { name?: string; email?: string; role?: AdminUser['role']; suspended?: boolean; grantCredits?: number }
+  ) => {
     const headers = await getAuthHeaders();
     const res = await fetch('/api/admin/users', {
       method: 'PATCH',
@@ -536,157 +540,19 @@ export default function AdminCommandCenterPage() {
 
       {/* USERS & ROLES */}
       {tab === 'users' && (
-        <section className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Total Users</p>
-              <p className="text-2xl font-extrabold text-stone-900">{users.length}</p>
-            </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Total AI Credits Available</p>
-              <p className="text-2xl font-extrabold text-blue-600">{users.reduce((sum, u) => sum + (u.creditBalance || 0), 0)}</p>
-            </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Total AI Credits Used</p>
-              <p className="text-2xl font-extrabold text-emerald-600">{users.reduce((sum, u) => sum + (u.usedThisMonth || 0), 0)}</p>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
-              <input
-                type="text"
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                placeholder="Search by email, name, or user ID..."
-                className="input-field !pl-10 !py-2.5 text-sm"
-              />
-            </div>
-            <button
-              onClick={exportUsersCsv}
-              disabled={users.length === 0}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] px-4 py-2.5 text-sm font-semibold hover:bg-stone-50 disabled:opacity-40 min-h-[44px]"
-            >
-              <Download className="h-4 w-4" /> Export CSV
-            </button>
-          </div>
-
-          {usersMessage && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{usersMessage}</div>
-          )}
-
-          <div className="hidden md:block rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--border)] bg-stone-50/70 text-xs uppercase text-stone-500">
-                <tr>
-                  <th className="px-4 py-3">User</th>
-                  <th className="px-4 py-3">Source</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Credits</th>
-                  <th className="px-4 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {users.map((u) => (
-                  <tr key={u.id}>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold">{u.name || 'Unnamed'}</p>
-                      <p className="text-xs text-stone-500">{u.email || u.id}</p>
-                      {u.providers && u.providers.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {u.providers.map((p) => (
-                            <span key={p} className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
-                              {p}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs uppercase font-bold text-stone-500">{u.source}</td>
-                    <td className="px-4 py-3">
-                      <select
-                        value={u.role}
-                        aria-label={`Role for ${u.email || u.id}`}
-                        onChange={(e) => updateUser(u.id, { role: e.target.value as AdminUser['role'] })}
-                        className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-1.5 text-xs font-semibold"
-                      >
-                        <option value="user">user</option>
-                        <option value="creator">creator</option>
-                        <option value="admin">admin</option>
-                        <option value="super_admin">super_admin</option>
-                      </select>
-                    </td>
-                    <td className="px-4 py-3 text-xs font-mono">
-                      {u.creditBalance} left ({u.usedThisMonth} used)
-                    </td>
-                    <td className="px-4 py-3 flex flex-wrap gap-2">
-                      <button
-                        onClick={() => updateUser(u.id, { grantCredits: 50 })}
-                        className="inline-flex items-center gap-1 rounded-lg bg-blue-50 text-blue-700 px-2.5 py-1.5 text-xs font-bold hover:bg-blue-100"
-                      >
-                        <Plus className="h-3 w-3" /> 50 Credits
-                      </button>
-                      <button
-                        onClick={() => updateUser(u.id, { suspended: !u.suspended })}
-                        className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${
-                          u.suspended ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                        }`}
-                      >
-                        {u.suspended ? 'Unsuspend' : 'Suspend'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {users.length === 0 && (
-                  <tr><td colSpan={5} className="px-4 py-8 text-center text-stone-500">Not enough data yet — no users found.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="md:hidden space-y-3">
-            {users.map((u) => (
-              <div key={u.id} className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4 space-y-3">
-                <div>
-                  <p className="font-bold">{u.name || 'Unnamed'}</p>
-                  <p className="text-xs text-stone-500">{u.email || u.id}</p>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="uppercase font-bold text-stone-400">{u.source}</span>
-                  <span className="font-mono">{u.creditBalance} credits</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <select
-                    value={u.role}
-                    aria-label={`Role for ${u.email || u.id}`}
-                    onChange={(e) => updateUser(u.id, { role: e.target.value as AdminUser['role'] })}
-                    className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-2 text-xs font-semibold"
-                  >
-                    <option value="user">user</option>
-                    <option value="creator">creator</option>
-                    <option value="admin">admin</option>
-                    <option value="super_admin">super_admin</option>
-                  </select>
-                  <button
-                    onClick={() => updateUser(u.id, { grantCredits: 50 })}
-                    className="rounded-lg bg-blue-50 text-blue-700 px-3 py-2 text-xs font-bold"
-                  >
-                    +50 Credits
-                  </button>
-                  <button
-                    onClick={() => updateUser(u.id, { suspended: !u.suspended })}
-                    className={`rounded-lg px-3 py-2 text-xs font-bold ${
-                      u.suspended ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                    }`}
-                  >
-                    {u.suspended ? 'Unsuspend' : 'Suspend'}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        <AdminUsersPanel
+          users={users}
+          userSearch={userSearch}
+          setUserSearch={setUserSearch}
+          usersMessage={usersMessage}
+          exportUsersCsv={exportUsersCsv}
+          updateUser={updateUser}
+          getAuthHeaders={() => getAuthHeaders(false)}
+          onReload={async () => {
+            await loadDiagnostics();
+          }}
+          onNotify={showToast}
+        />
       )}
 
       {/* FEEDBACK, BUGS & CREDIT REQUESTS */}
