@@ -534,6 +534,21 @@ export default function AdminCommandCenterPage() {
       {/* USERS & ROLES */}
       {tab === 'users' && (
         <section className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Total Users</p>
+              <p className="text-2xl font-extrabold text-stone-900">{users.length}</p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Total AI Credits Available</p>
+              <p className="text-2xl font-extrabold text-blue-600">{users.reduce((sum, u) => sum + (u.creditBalance || 0), 0)}</p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Total AI Credits Used</p>
+              <p className="text-2xl font-extrabold text-emerald-600">{users.reduce((sum, u) => sum + (u.usedThisMonth || 0), 0)}</p>
+            </div>
+          </div>
+
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />

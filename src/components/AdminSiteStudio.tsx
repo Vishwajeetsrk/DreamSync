@@ -283,51 +283,58 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {config.team.map((m, idx) => (
-            <div key={m.id} className="rounded-xl border border-[var(--border)] p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-stone-400">#{idx + 1}</span>
-                <button
-                  type="button"
-                  aria-label={`Remove ${m.name}`}
-                  onClick={() => setConfig((c) => ({ ...c, team: c.team.filter((t) => t.id !== m.id) }))}
-                  className="text-stone-400 hover:text-rose-600 p-1"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+            <div key={m.id} className="rounded-xl border border-[var(--border)] p-4 flex items-start gap-3">
+              <img
+                src={m.image || '/DreamSynclogo.png'}
+                alt={m.name}
+                className="h-14 w-14 rounded-xl object-cover border border-stone-200 bg-stone-50 shrink-0"
+              />
+              <div className="flex-1 space-y-2 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-stone-400">#{idx + 1}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${m.name}`}
+                    onClick={() => setConfig((c) => ({ ...c, team: c.team.filter((t) => t.id !== m.id) }))}
+                    className="text-stone-400 hover:text-rose-600 p-1"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <input
+                  value={m.name}
+                  onChange={(e) =>
+                    setConfig((c) => ({
+                      ...c,
+                      team: c.team.map((t) => (t.id === m.id ? { ...t, name: e.target.value } : t)),
+                    }))
+                  }
+                  placeholder="Full Name"
+                  className="input-field !py-1.5 text-xs font-semibold"
+                />
+                <input
+                  value={m.role}
+                  onChange={(e) =>
+                    setConfig((c) => ({
+                      ...c,
+                      team: c.team.map((t) => (t.id === m.id ? { ...t, role: e.target.value } : t)),
+                    }))
+                  }
+                  placeholder="Role / Department"
+                  className="input-field !py-1.5 text-xs"
+                />
+                <input
+                  value={m.image}
+                  onChange={(e) =>
+                    setConfig((c) => ({
+                      ...c,
+                      team: c.team.map((t) => (t.id === m.id ? { ...t, image: e.target.value } : t)),
+                    }))
+                  }
+                  placeholder="Image URL (/Anand.jpeg or https://...)"
+                  className="input-field !py-1.5 text-xs"
+                />
               </div>
-              <input
-                value={m.name}
-                onChange={(e) =>
-                  setConfig((c) => ({
-                    ...c,
-                    team: c.team.map((t) => (t.id === m.id ? { ...t, name: e.target.value } : t)),
-                  }))
-                }
-                placeholder="Full Name"
-                className="input-field !py-1.5 text-xs font-semibold"
-              />
-              <input
-                value={m.role}
-                onChange={(e) =>
-                  setConfig((c) => ({
-                    ...c,
-                    team: c.team.map((t) => (t.id === m.id ? { ...t, role: e.target.value } : t)),
-                  }))
-                }
-                placeholder="Role / Department"
-                className="input-field !py-1.5 text-xs"
-              />
-              <input
-                value={m.image}
-                onChange={(e) =>
-                  setConfig((c) => ({
-                    ...c,
-                    team: c.team.map((t) => (t.id === m.id ? { ...t, image: e.target.value } : t)),
-                  }))
-                }
-                placeholder="Image URL (/Anand.jpeg or https://...)"
-                className="input-field !py-1.5 text-xs"
-              />
             </div>
           ))}
         </div>

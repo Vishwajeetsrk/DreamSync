@@ -399,7 +399,10 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
               ref={editorRef}
               contentEditable
               suppressContentEditableWarning
-              onInput={(e) => setForm((f) => ({ ...f, contentHtml: e.currentTarget.innerHTML }))}
+              onInput={(e) => {
+                const html = e.currentTarget ? e.currentTarget.innerHTML : '';
+                setForm((f) => ({ ...f, contentHtml: html }));
+              }}
               className="min-h-[320px] p-5 outline-none text-sm leading-relaxed space-y-3"
               aria-label="Blog article rich text editor"
             />
