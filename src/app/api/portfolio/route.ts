@@ -1,13 +1,8 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { z } from 'zod';
-import { Redis } from '@upstash/redis';
 import { validateCareerInput } from '@/lib/aiGuard';
 import { callAI } from '@/lib/ai';
-
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || '',
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || '',
-});
+import { escapeHtml, sanitizeUrl } from '@/lib/security';
 
 // Helper: accept string, null, or undefined for optional text fields
 const optionalStr = z.string().optional().nullable();
@@ -262,21 +257,24 @@ export async function POST(req: NextRequest) {
 
     // Fallback template generator in case AI fails
     const generateFallbackHTML = (userData: any, reqTheme: string) => {
-      const name = userData?.fullName || 'Professional';
-      const role = userData?.targetRole || 'Developer';
-      const skills = userData?.skills || 'HTML, CSS, JavaScript';
+      const name = escapeHtml(userData?.fullName || 'Professional');
+      const role = escapeHtml(userData?.targetRole || 'Developer');
+      const skills = String(userData?.skills || 'HTML, CSS, JavaScript');
       
       const formatUrl = (url: string, domain: string) => {
-        if (!url || url === '#') return '#';
-        if (url.startsWith('http')) return url;
-        if (url.includes(domain)) return `https://${url}`;
-        return `https://${domain}${url}`;
+        if (!url || url === '#') return '';
+        const trimmed = String(url).trim();
+        if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+          return sanitizeUrl(trimmed, ['http:', 'https:']);
+        }
+        if (trimmed.includes(domain)) return sanitizeUrl(`https://${trimmed}`, ['https:']);
+        return sanitizeUrl(`https://${domain}${trimmed}`, ['https:']);
       };
       
       const linkedin = formatUrl(userData?.linkedin, 'linkedin.com/in/');
       const github = formatUrl(userData?.github, 'github.com/');
-      const resumeUrl = userData?.resumeUrl || '';
-      const profileImage = userData?.profileImage || '';
+      const resumeUrl = sanitizeUrl(userData?.resumeUrl, ['http:', 'https:']);
+      const profileImage = sanitizeUrl(userData?.profileImage, ['http:', 'https:']);
       
       let themeStyles = '';
       switch (reqTheme) {
@@ -399,15 +397,15 @@ export async function POST(req: NextRequest) {
       let expHtml = '<div class="content-block opacity-90">Detailed experience not provided.</div>';
       if (parsedExperience.length > 0) {
         expHtml = parsedExperience.map((exp) => {
-           let formattedHeader = `${exp.type === 'Internship' ? '<span style="color: #059669; font-weight: bold;">[Internship]</span>' : (exp.type === 'Work' ? '<span style="color: #ca8a04; font-weight: bold;">[Work]</span>' : '')} ${exp.role}`;
+           let formattedHeader = `${exp.type === 'Internship' ? '<span style="color: #059669; font-weight: bold;">[Internship]</span>' : (exp.type === 'Work' ? '<span style="color: #ca8a04; font-weight: bold;">[Work]</span>' : '')} ${escapeHtml(exp.role)}`;
            if (exp.company) {
-             formattedHeader += ` @ <strong style="color: #2563eb;">${exp.company}</strong>`;
+             formattedHeader += ` @ <strong style="color: #2563eb;">${escapeHtml(exp.company)}</strong>`;
            }
            if (exp.dates) {
-             formattedHeader += ` (${exp.dates})`;
+             formattedHeader += ` (${escapeHtml(exp.dates)})`;
            }
            
-           const bullets = exp.points.map(p => `<li style="margin-bottom: 0.5rem; list-style-type: disc; margin-left: 1.5rem;">${p}</li>`).join('');
+           const bullets = exp.points.map(p => `<li style="margin-bottom: 0.5rem; list-style-type: disc; margin-left: 1.5rem;">${escapeHtml(p)}</li>`).join('');
 
            return `<div style="margin-bottom: 1.5rem; padding: 1.25rem; border-radius: 0.5rem; background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
              <h4 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.75rem;">${formattedHeader}</h4>
@@ -420,13 +418,15 @@ export async function POST(req: NextRequest) {
       let projHtml = '<div class="content-block opacity-90">Detailed projects not provided.</div>';
       if (parsedProjects.length > 0) {
         projHtml = parsedProjects.map((p) => {
-           const descBullets = p.description.split('\n').filter(bullet => bullet.trim()).map(bullet => `<p style="margin-bottom: 0.5rem;">${bullet.trim()}</p>`).join('');
+           const descBullets = p.description.split('\n').filter(bullet => bullet.trim()).map(bullet => `<p style="margin-bottom: 0.5rem;">${escapeHtml(bullet.trim())}</p>`).join('');
+           const safeImg = sanitizeUrl(p.image, ['http:', 'https:']);
+           const safeLink = sanitizeUrl(p.link, ['http:', 'https:']);
            return `
              <div style="margin-bottom: 2rem; padding: 1.5rem; border-radius: 0.75rem; background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05); overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.02);">
-               ${p.image && p.image !== '#' ? `<img src="${p.image}" alt="${p.title}" style="width: 100%; height: auto; max-height: 250px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">` : ''}
-               <h4 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">${p.title}</h4>
+               ${safeImg ? `<img src="${safeImg}" alt="${escapeHtml(p.title)}" style="width: 100%; height: auto; max-height: 250px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">` : ''}
+               <h4 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">${escapeHtml(p.title)}</h4>
                <div class="content-block opacity-90" style="margin-bottom: 1.25rem;">${descBullets}</div>
-               ${p.link && p.link !== '#' ? `<a href="${p.link}" target="_blank" style="display: inline-block; padding: 0.5rem 1rem; background: #000; color: #fff; text-decoration: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem;"><i class="fa-brands fa-github"></i> View Project</a>` : ''}
+               ${safeLink ? `<a href="${safeLink}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 0.5rem 1rem; background: #000; color: #fff; text-decoration: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem;"><i class="fa-brands fa-github"></i> View Project</a>` : ''}
              </div>
            `;
         }).join('');
@@ -436,12 +436,13 @@ export async function POST(req: NextRequest) {
       let coursesHtml = '';
       if (parsedCourses.length > 0) {
         coursesHtml = parsedCourses.map((c) => {
-           const descBullets = c.description.split('\n').filter(bullet => bullet.trim()).map(bullet => `<p style="margin-bottom: 0.5rem;">${bullet.trim()}</p>`).join('');
+           const descBullets = c.description.split('\n').filter(bullet => bullet.trim()).map(bullet => `<p style="margin-bottom: 0.5rem;">${escapeHtml(bullet.trim())}</p>`).join('');
+           const safeCert = sanitizeUrl(c.certificateUrl, ['http:', 'https:']);
            return `
              <div style="margin-bottom: 1.5rem; padding: 1.25rem; border-radius: 0.5rem; background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
-               <h4 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">${c.title}</h4>
+               <h4 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">${escapeHtml(c.title)}</h4>
                <div class="content-block opacity-90" style="margin-bottom: 1rem;">${descBullets}</div>
-               ${c.certificateUrl && c.certificateUrl !== '#' ? `<a href="${c.certificateUrl}" target="_blank" style="display: inline-block; padding: 0.375rem 0.75rem; background: #2563eb; color: #fff; text-decoration: none; border-radius: 0.375rem; font-weight: 600; font-size: 0.875rem;"><i class="fa-solid fa-certificate"></i> View Certificate</a>` : ''}
+               ${safeCert ? `<a href="${safeCert}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 0.375rem 0.75rem; background: #2563eb; color: #fff; text-decoration: none; border-radius: 0.375rem; font-weight: 600; font-size: 0.875rem;"><i class="fa-solid fa-certificate"></i> View Certificate</a>` : ''}
              </div>
            `;
         }).join('');
@@ -451,7 +452,7 @@ export async function POST(req: NextRequest) {
         <div class="card" style="margin-top: 2rem;">
           <h2 class="text-2xl font-bold mb-4">Languages</h2>
           <div class="skills">
-            ${userData.languages.split(',').filter((s: string) => s.trim()).map((s: string) => `<span class="skill-chip" style="background: rgba(0,0,0,0.8); color: white; border: none;">${s.trim()}</span>`).join('')}
+            ${String(userData.languages).split(',').filter((s: string) => s.trim()).map((s: string) => `<span class="skill-chip" style="background: rgba(0,0,0,0.8); color: white; border: none;">${escapeHtml(s.trim())}</span>`).join('')}
           </div>
         </div>
       ` : '';
@@ -459,14 +460,14 @@ export async function POST(req: NextRequest) {
       const educationHtml = userData?.education ? `
         <div class="card" style="margin-top: 2rem;">
           <h2 class="text-2xl font-bold mb-4">Education</h2>
-          <div class="content-block opacity-90" style="line-height: 2;">${userData.education.replace(/\n/g, '<br><br>')}</div>
+          <div class="content-block opacity-90" style="line-height: 2;">${escapeHtml(userData.education).replace(/\n/g, '<br><br>')}</div>
         </div>
       ` : '';
 
       const achievementsHtml = userData?.achievements ? `
         <div class="card" style="margin-top: 2rem;">
           <h2 class="text-2xl font-bold mb-4">Awards & Achievements</h2>
-          <div class="content-block opacity-90" style="line-height: 2;">${userData.achievements.replace(/\n/g, '<br><br>')}</div>
+          <div class="content-block opacity-90" style="line-height: 2;">${escapeHtml(userData.achievements).replace(/\n/g, '<br><br>')}</div>
         </div>
       ` : '';
 
@@ -510,13 +511,13 @@ export async function POST(req: NextRequest) {
   <div class="container">
     <div class="card">
       <h2 class="text-2xl font-bold mb-4">About Me</h2>
-      <div class="content-block opacity-90">${userData?.summary?.replace(/\n/g, '<br>') || 'I am a passionate professional looking to make an impact in my field.'}</div>
+      <div class="content-block opacity-90">${userData?.summary ? escapeHtml(userData.summary).replace(/\n/g, '<br>') : 'I am a passionate professional looking to make an impact in my field.'}</div>
     </div>
     
     <div class="card" style="margin-top: 2rem;">
       <h2 class="text-2xl font-bold mb-4">Skills & Expertise</h2>
       <div class="skills">
-        ${skills.split(',').filter((s: string) => s.trim()).map((s: string) => `<span class="skill-chip">${s.trim()}</span>`).join('')}
+        ${skills.split(',').filter((s: string) => s.trim()).map((s: string) => `<span class="skill-chip">${escapeHtml(s.trim())}</span>`).join('')}
       </div>
     </div>
     ${languagesHtml}

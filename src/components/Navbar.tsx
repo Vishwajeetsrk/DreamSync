@@ -128,6 +128,7 @@ export default function Navbar() {
                <div className="relative">
                  <button 
                   onClick={() => setIsProfileOpen(!isProfileOpen)}
+                  aria-label="Open account menu"
                   className="w-10 h-10 rounded-full border-2 border-stone-100 overflow-hidden flex items-center justify-center bg-stone-50 transition-all hover:ring-4 hover:ring-blue-50 focus:ring-4 focus:ring-blue-100"
                  >
                    {userData?.avatar_url ? (
@@ -160,6 +161,16 @@ export default function Navbar() {
                              <Settings className="w-4 h-4 text-stone-400" /> Account Settings
                           </Link>
 
+                          {(userData?.role === 'admin' || userData?.role === 'super_admin') && (
+                            <Link
+                              href="/admin"
+                              onClick={() => setIsProfileOpen(false)}
+                              className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50 rounded-xl transition-all"
+                            >
+                              <ShieldCheck className="w-4 h-4 text-blue-600" /> Admin Console
+                            </Link>
+                          )}
+
                           <button 
                             onClick={handleLogout}
                             className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-all mt-1"
@@ -177,7 +188,9 @@ export default function Navbar() {
           {/* Mobile Menu Toggle */}
           <button 
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="lg:hidden p-2.5 bg-stone-100 rounded-xl text-stone-700 active:scale-90 transition-all"
+            aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={isMenuOpen}
+            className="lg:hidden p-2.5 bg-stone-100 rounded-xl text-stone-700 active:scale-90 transition-all min-w-[44px] min-h-[44px] flex items-center justify-center"
           >
             {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -196,8 +209,8 @@ export default function Navbar() {
             <div className="px-6 py-8 space-y-6">
               <div className="space-y-3">
                 <p className="text-xs font-bold text-stone-400 uppercase tracking-widest pl-2">Tools & Guidance</p>
-                <div className="grid grid-cols-1 gap-2">
-                  {featureLinks.slice(0, 5).map((link) => (
+                <div className="grid grid-cols-1 gap-2 max-h-[40vh] overflow-y-auto">
+                  {featureLinks.map((link) => (
                     <Link
                       key={link.href}
                       href={link.href}
@@ -227,13 +240,23 @@ export default function Navbar() {
               </div>
 
               <div className="pt-4">
-                <Link
-                  href="/signup"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="block w-full py-4 btn-primary text-center font-bold"
-                >
-                  Create Free Account
-                </Link>
+                {user ? (
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="block w-full py-4 btn-primary text-center font-bold"
+                  >
+                    Go to Dashboard
+                  </Link>
+                ) : (
+                  <Link
+                    href="/signup"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="block w-full py-4 btn-primary text-center font-bold"
+                  >
+                    Create Free Account
+                  </Link>
+                )}
               </div>
             </div>
           </motion.div>

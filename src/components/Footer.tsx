@@ -107,9 +107,11 @@ export default function Footer() {
       {/* Bottom Meta */}
       <div className="max-w-7xl mx-auto mt-20 pt-8 border-t border-stone-50 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-bold text-stone-400">
         <p>© {currentYear} Dream Sync. Empowering Care-Experienced Youth.</p>
-        <div className="flex gap-8">
+        <div className="flex flex-wrap gap-6">
+          <Link href="/legal" className="hover:text-stone-900 transition-colors underline underline-offset-4 decoration-stone-200">Legal Center</Link>
           <Link href="/privacy" className="hover:text-stone-900 transition-colors underline underline-offset-4 decoration-stone-200">Privacy Policy</Link>
           <Link href="/terms" className="hover:text-stone-900 transition-colors underline underline-offset-4 decoration-stone-200">Terms of Service</Link>
+          <Link href="/refund-policy" className="hover:text-stone-900 transition-colors underline underline-offset-4 decoration-stone-200">Refund Policy</Link>
         </div>
       </div>
     </footer>

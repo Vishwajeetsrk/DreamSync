@@ -1,32 +1,48 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { globalRateLimit, authRateLimit, toolRateLimit } from './lib/ratelimit';
+import { globalRateLimit, authRateLimit, toolRateLimit, uploadRateLimit } from './lib/ratelimit';
+
+function getClientIp(request: NextRequest): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) {
+    const first = forwarded.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+  return '127.0.0.1';
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  // Next.js 16 Type Fix: access IP via casting or headers
-  const ip = (request as any).ip ?? request.headers.get('x-forwarded-for') ?? '127.0.0.1';
+  const ip = getClientIp(request);
 
-  // 1. RATE LIMITING FOR ALL API ROUTES
   if (pathname.startsWith('/api/')) {
-    // Specialized Tool Rate Limiting (Roadmap, ATS, LinkedIn, Career Agent, Mental Health)
-    if (
-      pathname.includes('/roadmap') || 
-      pathname.includes('/ats-check') || 
-      pathname.includes('/linkedin') ||
-      pathname.includes('/career-agent') ||
-      pathname.includes('/mental-health')
+    // Upload endpoints
+    if (pathname.startsWith('/api/resume-parse') || pathname.startsWith('/api/ats-advanced')) {
+      const { success, limit, remaining, reset } = await uploadRateLimit.limit(`upload_${ip}`);
+      if (!success) return rateLimitResponse(limit, remaining, reset, 'Upload rate limit exceeded. Please wait a few minutes.');
+    } else if (
+      pathname.startsWith('/api/roadmap') ||
+      pathname.startsWith('/api/linkedin') ||
+      pathname.startsWith('/api/career-agent') ||
+      pathname.startsWith('/api/mental-health') ||
+      pathname.startsWith('/api/ikigai') ||
+      pathname.startsWith('/api/portfolio') ||
+      pathname.startsWith('/api/resume')
     ) {
       const { success, limit, remaining, reset } = await toolRateLimit.limit(`tool_${ip}`);
-      if (!success) return rateLimitResponse(limit, remaining, reset, 'AI Tool rate limit exceeded.');
+      if (!success) return rateLimitResponse(limit, remaining, reset, 'AI Tool rate limit exceeded. Please try again in a minute.');
+    } else if (pathname.startsWith('/api/auth/') && request.method === 'POST') {
+      const { success, limit, remaining, reset } = await authRateLimit.limit(`auth_api_${ip}`);
+      if (!success) return rateLimitResponse(limit, remaining, reset, 'Too many authentication attempts. Please try again in 15 minutes.');
     } else {
-      // Standard Global Rate Limit (Global API)
       const { success, limit, remaining, reset } = await globalRateLimit.limit(`global_${ip}`);
       if (!success) return rateLimitResponse(limit, remaining, reset, 'Global rate limit exceeded.');
     }
   }
 
-  // 2. SPECIFIC RATE LIMITING FOR LOGIN/SIGNUP PAGES (Max 5 attempts / 15 min as requested)
-  if (pathname === '/login' || pathname === '/signup') {
+  // Only rate-limit POST attempts to auth pages, never block GET page loads
+  if ((pathname === '/login' || pathname === '/signup') && request.method === 'POST') {
     const { success, limit, remaining, reset } = await authRateLimit.limit(`auth_page_${ip}`);
     if (!success) return rateLimitResponse(limit, remaining, reset, 'Login attempt limit exceeded. Please try again in 15 minutes.');
   }

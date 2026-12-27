@@ -128,20 +128,26 @@ const translations: Record<Language, Record<string, string>> = {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('dream_sync_lang') as Language;
-      if (saved && (saved === 'en' || saved === 'hi')) {
-        return saved;
+  // Always start with 'en' on both SSR and initial client render to avoid hydration mismatch.
+  const [language, setLanguageState] = useState<Language>('en');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('dream_sync_lang') as Language | null;
+      if (saved === 'en' || saved === 'hi') {
+        setLanguageState(saved);
       }
+    } catch {
+      // ignore storage errors
     }
-    return 'en';
-  });
+  }, []);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    if (typeof window !== 'undefined') {
+    try {
       localStorage.setItem('dream_sync_lang', lang);
+    } catch {
+      // ignore storage errors
     }
   };
 

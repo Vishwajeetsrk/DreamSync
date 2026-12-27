@@ -113,6 +113,7 @@ export async function POST(req: NextRequest) {
       jsonMode: false,
       maxTokens: 400, // Keep responses short and warm
       temperature: 0.85, // Slightly more creative/warm
+      skipCache: true, // Private conversations must never be cached
     });
 
     return NextResponse.json({ reply: content.trim(), _provider: provider });

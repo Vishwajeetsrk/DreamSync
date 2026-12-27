@@ -8,8 +8,8 @@
 
 import { NextResponse, NextRequest } from 'next/server';
 import { callAI, parseJSON } from '@/lib/ai';
-import { createHash } from 'crypto';
 import { validateCareerInput } from '@/lib/aiGuard';
+import { verifyPdfMagicBytes } from '@/lib/security';
 
 // ── PDF Extraction ────────────────────────────────────────────────
 async function extractPdfText(buffer: Buffer): Promise<string> {
@@ -110,9 +110,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'File too large. Maximum size is 5MB.' }, { status: 400 });
   }
 
-  // 3. Read buffer
+  // 3. Read buffer & verify PDF magic bytes
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
+
+  if (!verifyPdfMagicBytes(buffer)) {
+    return NextResponse.json(
+      { error: 'Invalid PDF file signature. Please upload a genuine PDF document.' },
+      { status: 400 }
+    );
+  }
 
   // 4. Extract text
   let resumeText: string;

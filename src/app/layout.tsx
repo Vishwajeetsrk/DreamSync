@@ -1,18 +1,76 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import AIAssistant from "@/components/AIAssistant";
-import { AuthProvider } from "@/context/AuthContext";
-import SessionWrapper from "@/components/SessionWrapper";
-import { LanguageProvider } from "@/context/LanguageContext";
+import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+import AIAssistant from '@/components/AIAssistant';
+import CookieConsent from '@/components/CookieConsent';
+import { AuthProvider } from '@/context/AuthContext';
+import SessionWrapper from '@/components/SessionWrapper';
+import { LanguageProvider } from '@/context/LanguageContext';
+import { getCanonicalOrigin } from '@/lib/auth-utils';
 
-const inter = Inter({ subsets: ["latin"], variable: '--font-sans' });
+const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
+const siteUrl = getCanonicalOrigin();
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#2563EB',
+};
 
 export const metadata: Metadata = {
-  title: "DreamSync - AI Career Guidance",
-  description: "AI-powered career guidance, resume building, and paths for Indian students.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'DreamSync — AI Career Guidance, Resume Builder & ATS Checker',
+    template: '%s | DreamSync',
+  },
+  icons: {
+    icon: [
+      { url: '/DreamSynclogo.png', type: 'image/png' },
+    ],
+    shortcut: '/DreamSynclogo.png',
+    apple: '/DreamSynclogo.png',
+  },
+  description:
+    'AI-powered career guidance, ATS resume builder, career roadmaps, Ikigai discovery, portfolio generation, and wellbeing support for Indian students and youth.',
+  keywords: [
+    'DreamSync',
+    'AI career guidance India',
+    'ATS resume checker',
+    'resume builder for students',
+    'career roadmap',
+    'Ikigai career test',
+    'portfolio generator',
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: siteUrl,
+    siteName: 'DreamSync',
+    title: 'DreamSync — AI Career Guidance, Resume Builder & ATS Checker',
+    description:
+      'Build your career step by step with AI roadmaps, ATS resume scoring, LinkedIn optimization, portfolio generation, and mental wellbeing support.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'DreamSync — AI Career Guidance',
+    description:
+      'AI-powered career guidance, resume building, ATS checks, and custom roadmaps for Indian students.',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-snippet': -1,
+      'max-image-preview': 'large',
+    },
+  },
 };
 
 export default function RootLayout({
@@ -20,9 +78,33 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'DreamSync',
+    url: siteUrl,
+    applicationCategory: 'EducationalApplication',
+    operatingSystem: 'Web',
+    description:
+      'AI-powered career guidance, ATS resume builder, career roadmaps, Ikigai discovery, and wellbeing support.',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'INR',
+    },
+  };
+
   return (
-    <html lang="en" className={`${inter.variable}`} suppressHydrationWarning>
-      <body className="min-h-screen bg-[var(--background)] flex flex-col font-sans text-[var(--foreground)] antialiased" suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://firebasestorage.googleapis.com" />
+        <link rel="dns-prefetch" href="https://lh3.googleusercontent.com" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      </head>
+      <body className="min-h-screen bg-[var(--background)] flex flex-col font-sans text-[var(--foreground)] antialiased overflow-x-clip" suppressHydrationWarning>
         <SessionWrapper>
           <AuthProvider>
             <LanguageProvider>
@@ -32,6 +114,7 @@ export default function RootLayout({
               </main>
               <Footer />
               <AIAssistant />
+              <CookieConsent />
             </LanguageProvider>
           </AuthProvider>
         </SessionWrapper>

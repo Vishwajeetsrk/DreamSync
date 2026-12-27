@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 const tools = [
-  { name: 'Best Career Finder', href: '/ikigai', icon: Brain, color: 'bg-rose-50 text-rose-600', border: 'border-rose-100', desc: 'Find the heart of your career. Discover what you love and what pays well with AI coaching.', premium: true },
+  { name: 'Best Career Finder', href: '/ikigai', icon: Brain, color: 'bg-rose-50 text-rose-600', border: 'border-rose-100', desc: 'Find the heart of your career. Discover what you love and what pays well with AI coaching.' },
   { name: 'AI Job Guide', href: '/career-agent', icon: Briefcase, color: 'bg-violet-50 text-violet-600', border: 'border-violet-100', desc: 'Get step-by-step career path, local salary info, and real job links from India.' },
   { name: 'Easy Resume Builder', href: '/resume-builder', icon: FileText, color: 'bg-emerald-50 text-emerald-600', border: 'border-emerald-100', desc: 'Create professional resumes that help you get noticed by big companies and hiring managers.' },
   { name: 'Resume Score Check', href: '/ats-check', icon: CheckCircle, color: 'bg-blue-50 text-blue-600', border: 'border-blue-100', desc: 'Upload your resume and get an instant score. See exactly how to fix it for jobs.' },
@@ -81,10 +81,10 @@ export default function Dashboard() {
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 text-xs font-bold text-emerald-600">
-                    <CheckCircle className="w-4 h-4" /> Ready for hire
+                    <CheckCircle className="w-4 h-4" /> Profile Complete
                   </div>
                 )}
-                <p className="text-[10px] font-medium text-stone-400 mt-1 uppercase tracking-tight italic">Last updated: Today</p>
+                <p className="text-[10px] font-medium text-stone-400 mt-1 uppercase tracking-tight italic">Based on account fields</p>
              </div>
           </div>
         </div>
@@ -110,11 +110,6 @@ export default function Dashboard() {
                    <div className={`p-4 ${tool.color} rounded-[1.5rem] ${tool.border} border shadow-sm group-hover:scale-110 transition-transform`}>
                       <tool.icon className="w-8 h-8" />
                    </div>
-                   {tool.premium && (
-                     <div className="px-3 py-1 bg-amber-50 text-amber-600 text-[10px] font-bold rounded-full uppercase tracking-widest border border-amber-100">
-                        Pro Only
-                     </div>
-                   )}
                 </div>
                 
                 <div className="flex-grow space-y-3 mb-10">
@@ -137,7 +132,7 @@ export default function Dashboard() {
                <div className="absolute top-0 right-0 p-10 opacity-10"><HelpCircle className="w-24 h-24" /></div>
                <div className="space-y-3 relative z-10">
                   <h3 className="text-2xl font-extrabold tracking-tight">Need help?</h3>
-                  <p className="text-sm text-stone-400 font-medium">Watch tutorials or join our community of 5000+ Dreamers.</p>
+                  <p className="text-sm text-stone-400 font-medium">Explore resources or connect with peers in the DreamSync community.</p>
                </div>
                <Link href="/community" className="w-full py-4 bg-white/10 text-white font-extrabold rounded-2xl hover:bg-white hover:text-stone-900 transition-all text-sm border border-white/20 relative z-10">
                   Visit Community
@@ -150,11 +145,11 @@ export default function Dashboard() {
         <div className="bg-blue-600 rounded-[3rem] p-10 md:p-12 text-white flex flex-col md:flex-row items-center justify-between gap-10 shadow-2xl relative overflow-hidden">
            <div className="absolute top-0 left-0 p-12 opacity-10"><Zap className="w-32 h-32" /></div>
            <div className="space-y-4 relative z-10">
-              <h2 className="text-3xl font-extrabold tracking-tighter">Your career agent is active.</h2>
-              <p className="text-blue-100 font-medium">We found 3 new roles that match your profile today. Check your inbox!</p>
+              <h2 className="text-3xl font-extrabold tracking-tighter">Ask your AI Career Agent.</h2>
+              <p className="text-blue-100 font-medium">Search live job boards, build a 90-day learning roadmap, or review your resume anytime.</p>
            </div>
            <Link href="/career-agent" className="px-10 py-5 bg-white text-blue-600 font-extrabold rounded-2xl shadow-xl hover:bg-blue-50 transition-all text-sm whitespace-nowrap relative z-10">
-              Check Opportunities
+              Open Career Agent
            </Link>
         </div>
       </div>

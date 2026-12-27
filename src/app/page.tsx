@@ -11,19 +11,24 @@ import { animate, useInView } from 'framer-motion';
 const StatCounter = ({ value }: { value: string }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true });
-  const [display, setDisplay] = useState("0");
+  const isPureNumeric = /^\d+\+?$/.test(value);
+  const [display, setDisplay] = useState(isPureNumeric ? '0' : value);
 
   useEffect(() => {
+    if (!isPureNumeric) {
+      setDisplay(value);
+      return;
+    }
     if (isInView) {
-      const num = parseInt(value);
+      const num = parseInt(value, 10);
       const suffix = value.replace(/[0-9]/g, '');
       const controls = animate(0, num, {
-        duration: 2,
-        onUpdate: (latest) => setDisplay(Math.floor(latest) + suffix)
+        duration: 1.5,
+        onUpdate: (latest) => setDisplay(Math.floor(latest) + suffix),
       });
       return () => controls.stop();
     }
-  }, [value, isInView]);
+  }, [value, isInView, isPureNumeric]);
 
   return <span ref={ref}>{display}</span>;
 };
@@ -46,22 +51,23 @@ const Step = ({ number, title, desc, icon: Icon }: { number: string, title: stri
 export default function Home() {
   const { user, userData } = useAuth();
   const [stats, setStats] = useState({
-    happyStudents: '1+',
-    resumesCreated: '0+',
-    supportLocations: '1+'
+    happyStudents: '—',
+    resumesCreated: '—',
+    supportLocations: '—',
   });
 
   useEffect(() => {
     fetch('/api/stats')
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !data.available) return;
         setStats({
-          happyStudents: `${data.happyStudents}+`,
-          resumesCreated: `${data.resumesCreated}+`,
-          supportLocations: `${data.supportLocations || 1}+`
+          happyStudents: typeof data.happyStudents === 'number' ? `${data.happyStudents}+` : '—',
+          resumesCreated: typeof data.resumesCreated === 'number' ? `${data.resumesCreated}+` : '—',
+          supportLocations: typeof data.supportLocations === 'number' ? `${data.supportLocations}+` : '—',
         });
       })
-      .catch(err => console.error('Error loading dynamic metrics:', err));
+      .catch(() => {});
   }, []);
 
   const features = [
