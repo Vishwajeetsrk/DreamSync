@@ -41,6 +41,25 @@ const SiteConfigSchema = z.object({
       })
     )
     .max(50),
+  faqs: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(80),
+        question: z.string().min(1).max(300),
+        answer: z.string().min(1).max(2000),
+      })
+    )
+    .max(50),
+  features: z
+    .array(
+      z.object({
+        href: z.string().min(1).max(100),
+        label: z.string().min(1).max(100),
+        enabled: z.boolean(),
+        maintenance: z.boolean(),
+      })
+    )
+    .max(30),
 });
 
 export async function GET() {

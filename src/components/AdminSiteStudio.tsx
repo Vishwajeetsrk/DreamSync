@@ -37,6 +37,8 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
           navVisibility: config.navVisibility,
           socialLinks: config.socialLinks,
           team: config.team,
+          faqs: config.faqs,
+          features: config.features,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -160,6 +162,111 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
                 className="input-field !py-2 text-xs"
               />
             </label>
+          ))}
+        </div>
+      </section>
+
+      {/* Feature Controls (Hide / Unhide / Maintenance) */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <h3 className="font-bold flex items-center gap-2 text-sm">
+          <Eye className="h-4 w-4 text-blue-600" /> Feature Controls (Hide / Unhide / Maintenance)
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {config.features.map((feat) => (
+            <div key={feat.href} className="rounded-xl border border-[var(--border)] p-4 flex flex-col gap-3">
+              <div>
+                <p className="font-bold text-sm">{feat.label}</p>
+                <p className="text-[11px] font-mono text-stone-400">{feat.href}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfig((c) => ({
+                      ...c,
+                      features: c.features.map((f) => (f.href === feat.href ? { ...f, enabled: !f.enabled } : f)),
+                    }))
+                  }
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold border transition ${
+                    feat.enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-stone-100 text-stone-500 border-stone-200'
+                  }`}
+                >
+                  {feat.enabled ? 'Visible' : 'Hidden'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfig((c) => ({
+                      ...c,
+                      features: c.features.map((f) => (f.href === feat.href ? { ...f, maintenance: !f.maintenance } : f)),
+                    }))
+                  }
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold border transition ${
+                    feat.maintenance ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-white text-stone-500 border-stone-200'
+                  }`}
+                >
+                  {feat.maintenance ? 'Maintenance ON' : 'Normal'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* FAQs ("Common questions") Manager */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-sm">FAQs — Common Questions ({config.faqs.length})</h3>
+          <button
+            type="button"
+            onClick={() =>
+              setConfig((c) => ({
+                ...c,
+                faqs: [...c.faqs, { id: `faq-${Date.now()}`, question: 'New question?', answer: 'Write answer here.' }],
+              }))
+            }
+            className="btn-outline !px-3.5 !py-1.5 text-xs"
+          >
+            <Plus className="h-3.5 w-3.5" /> Add FAQ
+          </button>
+        </div>
+        <div className="space-y-3">
+          {config.faqs.map((faq) => (
+            <div key={faq.id} className="rounded-xl border border-[var(--border)] p-4 space-y-2">
+              <div className="flex items-center gap-2">
+                <input
+                  value={faq.question}
+                  onChange={(e) =>
+                    setConfig((c) => ({
+                      ...c,
+                      faqs: c.faqs.map((x) => (x.id === faq.id ? { ...x, question: e.target.value } : x)),
+                    }))
+                  }
+                  placeholder="Question"
+                  className="input-field !py-1.5 text-xs font-bold flex-1"
+                />
+                <button
+                  type="button"
+                  aria-label="Delete FAQ"
+                  onClick={() => setConfig((c) => ({ ...c, faqs: c.faqs.filter((x) => x.id !== faq.id) }))}
+                  className="p-2 text-stone-400 hover:text-rose-600"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              <textarea
+                rows={2}
+                value={faq.answer}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    faqs: c.faqs.map((x) => (x.id === faq.id ? { ...x, answer: e.target.value } : x)),
+                  }))
+                }
+                placeholder="Answer"
+                className="input-field !py-1.5 text-xs"
+              />
+            </div>
           ))}
         </div>
       </section>

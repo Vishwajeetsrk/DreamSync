@@ -26,6 +26,7 @@ export default function Navbar() {
     showCommunity: true,
     showContact: true,
   });
+  const [featureFlags, setFeatureFlags] = useState<Array<{ href: string; label: string; enabled: boolean; maintenance: boolean }> | null>(null);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -33,6 +34,7 @@ export default function Navbar() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.config?.navVisibility) setNavVis((prev) => ({ ...prev, ...d.config.navVisibility }));
+        if (Array.isArray(d?.config?.features)) setFeatureFlags(d.config.features);
       })
       .catch(() => {});
   }, []);
@@ -56,7 +58,7 @@ export default function Navbar() {
     }
   };
 
-  const featureLinks = [
+  const defaultFeatureLinks = [
     { name: 'Career Roadmap', href: '/roadmap' },
     { name: 'AI Career Agent', href: '/career-agent' },
     { name: 'Resume Builder', href: '/resume-builder' },
@@ -67,6 +69,12 @@ export default function Navbar() {
     { name: 'Mental Health AI', href: '/mental-health' },
     { name: 'Free Resources', href: '/documents' },
   ];
+
+  const featureLinks = featureFlags
+    ? featureFlags
+        .filter((f) => f.enabled)
+        .map((f) => ({ name: f.maintenance ? `${f.label} (Maint.)` : f.label, href: f.href }))
+    : defaultFeatureLinks;
 
   const mainLinks = [
     navVis.showBlog ? { name: 'Blog', href: '/blog' } : null,

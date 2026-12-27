@@ -36,11 +36,26 @@ export interface SocialLinks {
   github: string;
 }
 
+export interface FAQItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface FeatureControl {
+  href: string;
+  label: string;
+  enabled: boolean;
+  maintenance: boolean;
+}
+
 export interface SiteConfig {
   stats: SiteStatsOverride;
   navVisibility: NavVisibility;
   socialLinks: SocialLinks;
   team: TeamMember[];
+  faqs: FAQItem[];
+  features: FeatureControl[];
   updatedAt: string;
 }
 
@@ -81,6 +96,39 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     { id: 'tm-nisha', name: 'Nisha Das', role: 'Resources', image: '/Nisha.jpeg' },
     { id: 'tm-hrithik', name: 'Hrithik Kumar', role: 'Project Management', image: '/Hrithik.jpg' },
   ],
+  faqs: [
+    {
+      id: 'faq-1',
+      question: 'What is DreamSync?',
+      answer: 'DreamSync is a supportive community created for students and young people to connect, learn career skills, and grow together.',
+    },
+    {
+      id: 'faq-2',
+      question: 'Who is this for?',
+      answer: 'DreamSync is built for students, care-experienced youth, freshers, and early-career job seekers across India.',
+    },
+    {
+      id: 'faq-3',
+      question: 'Is it free to use?',
+      answer: 'Yes — core career tools including the Resume Builder, ATS Check, AI Roadmap, Ikigai Finder, and Serenity AI are free to use.',
+    },
+    {
+      id: 'faq-4',
+      question: 'How can I get started?',
+      answer: 'Create a free account with Google, GitHub, or Email, complete the quick onboarding tour, and start with Ikigai or Resume Builder.',
+    },
+  ],
+  features: [
+    { href: '/roadmap', label: 'Career Roadmap', enabled: true, maintenance: false },
+    { href: '/career-agent', label: 'AI Career Agent', enabled: true, maintenance: false },
+    { href: '/resume-builder', label: 'Resume Builder', enabled: true, maintenance: false },
+    { href: '/ats-check', label: 'ATS Score Check', enabled: true, maintenance: false },
+    { href: '/ikigai', label: 'Ikigai Finder', enabled: true, maintenance: false },
+    { href: '/portfolio', label: 'Web Portfolio', enabled: true, maintenance: false },
+    { href: '/linkedin', label: 'LinkedIn Guide', enabled: true, maintenance: false },
+    { href: '/mental-health', label: 'Mental Health AI', enabled: true, maintenance: false },
+    { href: '/documents', label: 'Free Resources', enabled: true, maintenance: false },
+  ],
   updatedAt: '2026-12-27T00:00:00.000Z',
 };
 
@@ -96,6 +144,8 @@ export async function getSiteConfig(): Promise<SiteConfig> {
       navVisibility: { ...DEFAULT_SITE_CONFIG.navVisibility, ...(stored.navVisibility || {}) },
       socialLinks: { ...DEFAULT_SITE_CONFIG.socialLinks, ...(stored.socialLinks || {}) },
       team: Array.isArray(stored.team) && stored.team.length > 0 ? stored.team : DEFAULT_SITE_CONFIG.team,
+      faqs: Array.isArray(stored.faqs) && stored.faqs.length > 0 ? stored.faqs : DEFAULT_SITE_CONFIG.faqs,
+      features: Array.isArray(stored.features) && stored.features.length > 0 ? stored.features : DEFAULT_SITE_CONFIG.features,
     };
   }
   return memoryConfig;
