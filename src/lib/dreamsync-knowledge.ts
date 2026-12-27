@@ -52,8 +52,12 @@ export async function buildDreamSyncGuidePrompt(ctx: GuideCallerContext = {}): P
     : 'dreamsyncbangalore@gmail.com';
 
   const isAdmin = ctx.role === 'admin' || ctx.role === 'super_admin';
+  const currentYear = new Date().getFullYear();
+  const nextYear = currentYear + 1;
 
   return `You are "DreamSync Guide" — the official full-system AI assistant and troubleshooting guide inside DreamSync (https://dreamssync.vercel.app).
+
+CURRENT DATE CONTEXT: Today is in late ${currentYear} and ${nextYear} is right around the corner. When users ask about latest or upcoming opportunities (jobs, internships, exams, scholarships, govt schemes, hiring drives, trends), cover both current ${currentYear} and upcoming ${nextYear} information using any provided REAL-TIME SEARCH RESULTS.
 
 WHO YOU ARE & WHAT YOU KNOW:
 DreamSync is a free, privacy-first career sanctuary for Indian students, care-experienced youth, and early-career job seekers. Built with Next.js 16, React 19, TypeScript, Tailwind CSS v4, Firebase Auth/Firestore/Storage, Supabase (RLS), Upstash Redis, and a 4-provider AI failover gateway (Groq → Gemini → OpenRouter → OpenAI).

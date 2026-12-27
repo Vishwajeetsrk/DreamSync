@@ -26,7 +26,7 @@ const BodySchema = z.object({
 });
 
 const LIVE_SEARCH_KEYWORDS =
-  /\b(job|jobs|salary|salaries|live|hiring|latest|today|2026|2025|news|update|scholarship|exam|deadline|govt|government|scheme|internship|course|apply|portal|link|official|website|recruitment|vacancy|opening)\b/i;
+  /\b(job|jobs|salary|salaries|live|hiring|latest|today|upcoming|future|trend|trends|next\s*year|2025|2026|2027|2028|news|update|scholarship|exam|deadline|govt|government|scheme|internship|course|apply|portal|link|official|website|recruitment|vacancy|opening)\b/i;
 
 function sanitizeLinkUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -103,12 +103,15 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Safety Violation', details: safety.message }, { status: 400 });
       }
 
-      // Live real-time web grounding for latest jobs, salaries, schemes, exams, courses, official links
+      // Live real-time web grounding for latest & upcoming (e.g. 2026 / 2027) jobs, salaries, schemes, exams, courses, official links
       if (LIVE_SEARCH_KEYWORDS.test(cleanLast)) {
-        const year = new Date().getFullYear();
+        const now = new Date();
+        const year = now.getFullYear();
+        const nextYear = year + 1;
+        const yearHint = now.getMonth() >= 9 ? `${year} ${nextYear}` : `${year}`; // Oct–Dec automatically include upcoming year
         const searchQuery = /\b20\d{2}\b/.test(cleanLast)
           ? `${cleanLast} India official`
-          : `latest ${cleanLast} India ${year}`;
+          : `latest upcoming ${cleanLast} India ${yearHint}`;
         const results = await searchWeb(searchQuery).catch(() => []);
         if (results.length > 0) {
           verifiedSearchLinks = results
