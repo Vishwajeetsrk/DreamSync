@@ -22,7 +22,7 @@ const navItems = [
   { label: 'Profile', href: '/profile', icon: User },
 ];
 
-const MOBILE_LABEL_WIDTH = 72;
+const MOBILE_LABEL_WIDTH = 58;
 
 export type BottomNavBarProps = {
   className?: string;
@@ -43,8 +43,8 @@ export function BottomNavBar({
       role="navigation"
       aria-label="Mobile Bottom Navigation"
       className={cn(
-        'lg:hidden bg-white/95 backdrop-blur-md border border-[var(--border)] rounded-full flex items-center justify-between p-1.5 shadow-xl space-x-0.5 w-fit min-w-[300px] max-w-[95vw] h-[56px]',
-        stickyBottom && 'fixed inset-x-0 bottom-3 mx-auto z-[9980]',
+        'lg:hidden bg-white/95 backdrop-blur-md border border-[var(--border)] rounded-full flex items-center justify-between p-1 shadow-xl space-x-0.5 w-fit min-w-[280px] max-w-[96vw] h-[52px]',
+        stickyBottom && 'fixed inset-x-0 bottom-2.5 mx-auto z-[9980]',
         className
       )}
     >

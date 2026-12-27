@@ -95,7 +95,34 @@
     }
 
     .section-padding {
-      @apply py-12 px-4;
+      @apply py-10 px-4;
+    }
+  }
+
+  /* COMPACT ANDROID / SMALL PHONES (e.g. Realme 12x 5G ~360px–420px viewport) */
+  @media (max-width: 420px) {
+    h1 { font-size: clamp(1.6rem, 7vw, 2rem) !important; line-height: 1.2 !important; }
+    h2 { font-size: clamp(1.3rem, 5.5vw, 1.6rem) !important; line-height: 1.28 !important; }
+    h3 { font-size: clamp(1.05rem, 4.2vw, 1.25rem) !important; line-height: 1.32 !important; }
+
+    .btn-primary, .btn-secondary {
+      @apply px-4 py-2.5 text-xs;
+    }
+
+    .btn-outline {
+      @apply px-3.5 py-2 text-xs;
+    }
+
+    .input-field {
+      @apply px-3 py-2.5 text-sm rounded-lg;
+    }
+
+    .glass-card {
+      border-radius: 16px;
+    }
+
+    .section-padding {
+      @apply py-8 px-3;
     }
   }
 }

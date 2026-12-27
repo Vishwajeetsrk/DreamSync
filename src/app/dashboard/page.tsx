@@ -53,16 +53,16 @@ export default function Dashboard() {
   })();
 
   return (
-    <div className="min-h-screen bg-stone-50/50 pt-40 pb-24 px-6 md:px-12 selection:bg-blue-100">
-      <div className="max-w-7xl mx-auto space-y-16">
+    <div className="min-h-screen bg-stone-50/50 pt-24 sm:pt-32 md:pt-40 pb-24 px-3 sm:px-6 md:px-12 selection:bg-blue-100">
+      <div className="max-w-7xl mx-auto space-y-10 sm:space-y-16">
         
         {/* Main Header */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-10">
-          <div className="space-y-6">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100 text-xs font-bold uppercase tracking-widest">
-               <LayoutDashboard className="w-4 h-4" /> Your Sanctuary
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6 sm:gap-10">
+          <div className="space-y-4 sm:space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100 text-[10px] sm:text-xs font-bold uppercase tracking-widest">
+               <LayoutDashboard className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Your Sanctuary
             </div>
-            <h1 className="text-5xl md:text-7xl font-extrabold text-stone-900 tracking-tight leading-tight">
+            <h1 className="text-3xl sm:text-5xl md:text-7xl font-extrabold text-stone-900 tracking-tight leading-tight">
               Welcome back, <br /> <span className="text-blue-600">{userName}!</span>
             </h1>
             <p className="text-lg text-stone-500 font-medium max-w-xl">
@@ -118,7 +118,7 @@ export default function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
                 whileHover={{ y: -5 }}
-                className="group bg-white rounded-[3rem] border border-stone-100 p-10 flex flex-col h-full hover:border-blue-100 hover:shadow-xl hover:shadow-blue-500/5 transition-all duration-300"
+                className="group bg-white rounded-[1.75rem] sm:rounded-[2.5rem] lg:rounded-[3rem] border border-stone-100 p-5 sm:p-8 lg:p-10 flex flex-col h-full hover:border-blue-100 hover:shadow-xl hover:shadow-blue-500/5 transition-all duration-300"
               >
                 <div className="flex justify-between items-start mb-8">
                    <div className={`p-4 ${tool.color} rounded-[1.5rem] ${tool.border} border shadow-sm group-hover:scale-110 transition-transform`}>
