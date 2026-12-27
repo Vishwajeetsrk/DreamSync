@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin, type UserRole } from '@/lib/auth-utils';
 import { getSupabaseAdmin } from '@/lib/supabase';
-import { adminDb } from '@/lib/firebase-admin';
+import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { getCreditAccount, grantCredits } from '@/lib/ai-credits';
 import { logAdminAudit } from '@/lib/admin-audit';
 
@@ -92,6 +92,31 @@ export async function GET(req: NextRequest) {
     }
   } catch (err) {
     console.warn('[Admin Users] Firestore query error:', err);
+  }
+
+  // 3. Firebase Auth user directory via Admin SDK (shows all real registered users)
+  try {
+    if (adminAuth) {
+      const list = await adminAuth.listUsers(200);
+      if (!sources.includes('firebase')) sources.push('firebase');
+      for (const u of list.users) {
+        if (usersMap.has(u.uid)) continue;
+        const credits = await getCreditAccount(u.uid);
+        usersMap.set(u.uid, {
+          id: u.uid,
+          email: u.email ?? null,
+          name: u.displayName ?? null,
+          role: 'user',
+          suspended: Boolean(u.disabled),
+          creditBalance: credits.balance,
+          usedThisMonth: credits.usedThisMonth,
+          source: 'firebase',
+          createdAt: u.metadata?.creationTime ?? null,
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[Admin Users] Firebase Auth listUsers error:', err);
   }
 
   let users = Array.from(usersMap.values());

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/nextauth-options';
@@ -20,12 +21,98 @@ const ADMIN_EMAILS_ENV = () =>
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
 
+// Cached Google public X.509 certs for Firebase ID token RS256 verification
+let cachedCerts: Record<string, string> | null = null;
+let cachedCertsExpiry = 0;
+
+async function getGoogleFirebaseCerts(): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (cachedCerts && now < cachedCertsExpiry) {
+    return cachedCerts;
+  }
+  const res = await fetch(
+    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+  );
+  if (!res.ok) {
+    throw new Error(`Failed to fetch Firebase public certs: HTTP ${res.status}`);
+  }
+  const cc = res.headers.get('cache-control') || '';
+  const maxAgeMatch = cc.match(/max-age=(\d+)/);
+  const maxAgeMs = maxAgeMatch ? parseInt(maxAgeMatch[1], 10) * 1000 : 3600_000;
+  cachedCerts = (await res.json()) as Record<string, string>;
+  cachedCertsExpiry = now + Math.max(60_000, maxAgeMs);
+  return cachedCerts;
+}
+
+/**
+ * Cryptographically verifies a Firebase ID token using Google's public X.509 certs
+ * when the Firebase Admin SDK service-account private key isn't initialized yet.
+ */
+async function verifyFirebaseJwtPublic(token: string): Promise<{ uid: string; email: string | null; name: string | null } | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+
+  const [headerB64, payloadB64, sigB64] = parts;
+  let header: { alg?: string; kid?: string };
+  let payload: {
+    aud?: string;
+    iss?: string;
+    sub?: string;
+    user_id?: string;
+    email?: string;
+    name?: string;
+    exp?: number;
+    iat?: number;
+  };
+
+  try {
+    header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8'));
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+
+  if (header.alg !== 'RS256' || !header.kid) return null;
+
+  const projectId =
+    process.env.FIREBASE_PROJECT_ID?.trim() ||
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
+    'dreamsync-d153d';
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!payload.exp || payload.exp <= nowSec) return null;
+  if (payload.aud !== projectId) return null;
+  if (payload.iss !== `https://securetoken.google.com/${projectId}`) return null;
+  const uid = payload.sub || payload.user_id;
+  if (!uid) return null;
+
+  try {
+    const certs = await getGoogleFirebaseCerts();
+    const cert = certs[header.kid];
+    if (!cert) return null;
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${headerB64}.${payloadB64}`);
+    verifier.end();
+    const isValid = verifier.verify(cert, Buffer.from(sigB64, 'base64url'));
+    if (!isValid) return null;
+
+    return {
+      uid,
+      email: payload.email ?? null,
+      name: payload.name ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolves the caller's role from the database using privileged server-side clients.
  * Never trusts client-supplied role strings.
  */
 export async function resolveUserRoleFromDB(uid: string, email: string | null): Promise<UserRole> {
-  // 1. Check Supabase profiles/admin_roles via service-role client
+  // 1. Check Supabase profiles via service-role client
   try {
     const supabaseAdmin = getSupabaseAdmin();
     if (supabaseAdmin) {
@@ -39,7 +126,7 @@ export async function resolveUserRoleFromDB(uid: string, email: string | null): 
       }
     }
   } catch {
-    // Table may not exist yet; continue to Firestore check
+    // Table may not exist yet; continue
   }
 
   // 2. Check Firestore users/{uid} via Firebase Admin SDK
@@ -69,34 +156,47 @@ function isValidRole(value: string): value is UserRole {
 
 /**
  * Verifies the caller's identity from:
- *  1) Authorization: Bearer <firebase-id-token>
+ *  1) Authorization: Bearer <firebase-id-token> (Admin SDK or RS256 public cert verification)
  *  2) NextAuth server session cookie
  * Never trusts client-supplied userId in query params or JSON body.
  */
 export async function verifyRequestCaller(req: NextRequest): Promise<VerifiedCaller | null> {
-  // 1. Check Firebase ID token in Authorization header
   const authHeader = req.headers.get('authorization');
   if (authHeader?.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim();
-    if (token && adminAuth) {
-      try {
-        const decoded = await adminAuth.verifyIdToken(token);
-        const role = await resolveUserRoleFromDB(decoded.uid, decoded.email ?? null);
+    if (token) {
+      if (adminAuth) {
+        try {
+          const decoded = await adminAuth.verifyIdToken(token);
+          const role = await resolveUserRoleFromDB(decoded.uid, decoded.email ?? null);
+          return {
+            uid: decoded.uid,
+            email: decoded.email ?? null,
+            name: decoded.name ?? null,
+            role,
+            provider: 'firebase',
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      // Fallback cryptographic RS256 verification when Firebase Admin private key isn't set yet
+      const verified = await verifyFirebaseJwtPublic(token);
+      if (verified) {
+        const role = await resolveUserRoleFromDB(verified.uid, verified.email);
         return {
-          uid: decoded.uid,
-          email: decoded.email ?? null,
-          name: decoded.name ?? null,
+          uid: verified.uid,
+          email: verified.email,
+          name: verified.name,
           role,
           provider: 'firebase',
         };
-      } catch {
-        // Invalid token
-        return null;
       }
+      return null;
     }
   }
 
-  // 2. Check NextAuth session cookie
   try {
     const session = await getServerSession(authOptions);
     const sessionUser = session?.user as { id?: string; email?: string | null; name?: string | null } | undefined;
@@ -146,9 +246,6 @@ export async function requireAdmin(req: NextRequest): Promise<{ caller: Verified
   return authResult;
 }
 
-/**
- * Validates that a redirect target is a safe relative path (prevents open redirects).
- */
 export function getSafeRedirectPath(raw: string | null | undefined, fallback: string = '/dashboard'): string {
   if (!raw || typeof raw !== 'string') return fallback;
   const trimmed = raw.trim();
@@ -158,9 +255,6 @@ export function getSafeRedirectPath(raw: string | null | undefined, fallback: st
   return trimmed;
 }
 
-/**
- * Resolves the canonical application origin URL from env vars (no hardcoded preview domains).
- */
 export function getCanonicalOrigin(): string {
   return (
     process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
