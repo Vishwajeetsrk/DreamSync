@@ -85,6 +85,7 @@ interface AdminUser {
   creditBalance: number;
   usedThisMonth: number;
   source: 'supabase' | 'firebase';
+  providers?: string[];
   createdAt: string | null;
 }
 
@@ -590,6 +591,15 @@ export default function AdminCommandCenterPage() {
                     <td className="px-4 py-3">
                       <p className="font-semibold">{u.name || 'Unnamed'}</p>
                       <p className="text-xs text-stone-500">{u.email || u.id}</p>
+                      {u.providers && u.providers.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {u.providers.map((p) => (
+                            <span key={p} className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                              {p}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-xs uppercase font-bold text-stone-500">{u.source}</td>
                     <td className="px-4 py-3">

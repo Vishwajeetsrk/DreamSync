@@ -15,6 +15,7 @@ export interface AdminUserRecord {
   creditBalance: number;
   usedThisMonth: number;
   source: 'supabase' | 'firebase';
+  providers: string[];
   createdAt: string | null;
 }
 
@@ -33,7 +34,35 @@ export async function GET(req: NextRequest) {
   const query = (searchParams.get('q') || '').trim().toLowerCase();
 
   const usersMap = new Map<string, AdminUserRecord>();
+  const authEmailByUid = new Map<string, { email: string | null; name: string | null; providers: string[]; disabled: boolean; createdAt: string | null }>();
   const sources: string[] = [];
+
+  const mapProviderLabel = (providerId: string): string => {
+    if (providerId.includes('google')) return 'Google';
+    if (providerId.includes('github')) return 'GitHub';
+    if (providerId.includes('password')) return 'Email';
+    return providerId;
+  };
+
+  // 0. Load Firebase Auth directory FIRST so every Firestore doc gets its real email & providers
+  try {
+    if (adminAuth) {
+      const list = await adminAuth.listUsers(200);
+      sources.push('firebase');
+      for (const u of list.users) {
+        const providers = (u.providerData || []).map((p) => mapProviderLabel(p.providerId));
+        authEmailByUid.set(u.uid, {
+          email: u.email ?? null,
+          name: u.displayName ?? null,
+          providers: providers.length ? Array.from(new Set(providers)) : ['Email'],
+          disabled: Boolean(u.disabled),
+          createdAt: u.metadata?.creationTime ?? null,
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[Admin Users] Firebase Auth listUsers error:', err);
+  }
 
   // 1. Supabase profiles via privileged service_role client
   try {
@@ -50,16 +79,18 @@ export async function GET(req: NextRequest) {
         for (const row of data) {
           const id = String(row.uid);
           const credits = await getCreditAccount(id);
+          const authInfo = authEmailByUid.get(id);
           usersMap.set(id, {
             id,
-            email: row.email ?? null,
-            name: row.display_name ?? null,
+            email: row.email ?? authInfo?.email ?? null,
+            name: row.display_name ?? authInfo?.name ?? null,
             role: (row.role as UserRole) || 'user',
-            suspended: false,
+            suspended: Boolean(authInfo?.disabled),
             creditBalance: credits.balance,
             usedThisMonth: credits.usedThisMonth,
             source: 'supabase',
-            createdAt: row.created_at ?? null,
+            providers: authInfo?.providers || [],
+            createdAt: row.created_at ?? authInfo?.createdAt ?? null,
           });
         }
       }
@@ -68,25 +99,37 @@ export async function GET(req: NextRequest) {
     console.warn('[Admin Users] Supabase query error:', err);
   }
 
-  // 2. Firebase Firestore users via Admin SDK
+  // 2. Firebase Firestore users via Admin SDK (enriched with Firebase Auth email/providers)
   try {
     if (adminDb) {
       const snap = await adminDb.collection('users').limit(200).get();
-      sources.push('firebase');
+      if (!sources.includes('firebase')) sources.push('firebase');
       for (const doc of snap.docs) {
-        if (usersMap.has(doc.id)) continue;
         const data = doc.data();
+        const authInfo = authEmailByUid.get(doc.id);
+        const existing = usersMap.get(doc.id);
+        if (existing) {
+          usersMap.set(doc.id, {
+            ...existing,
+            email: existing.email || data.email || authInfo?.email || null,
+            name: existing.name || data.name || authInfo?.name || null,
+            role: existing.role === 'user' && data.role ? (data.role as UserRole) : existing.role,
+            providers: Array.from(new Set([...(existing.providers || []), ...(authInfo?.providers || [])])),
+          });
+          continue;
+        }
         const credits = await getCreditAccount(doc.id);
         usersMap.set(doc.id, {
           id: doc.id,
-          email: data.email ?? null,
-          name: data.name ?? null,
+          email: data.email ?? authInfo?.email ?? null,
+          name: data.name ?? authInfo?.name ?? null,
           role: (data.role as UserRole) || 'user',
-          suspended: Boolean(data.suspended),
+          suspended: Boolean(data.suspended || authInfo?.disabled),
           creditBalance: credits.balance,
           usedThisMonth: credits.usedThisMonth,
           source: 'firebase',
-          createdAt: data.created_at ?? null,
+          providers: authInfo?.providers || [],
+          createdAt: data.created_at ?? authInfo?.createdAt ?? null,
         });
       }
     }
@@ -94,33 +137,25 @@ export async function GET(req: NextRequest) {
     console.warn('[Admin Users] Firestore query error:', err);
   }
 
-  // 3. Firebase Auth user directory via Admin SDK (shows all real registered users)
-  try {
-    if (adminAuth) {
-      const list = await adminAuth.listUsers(200);
-      if (!sources.includes('firebase')) sources.push('firebase');
-      for (const u of list.users) {
-        if (usersMap.has(u.uid)) continue;
-        const credits = await getCreditAccount(u.uid);
-        usersMap.set(u.uid, {
-          id: u.uid,
-          email: u.email ?? null,
-          name: u.displayName ?? null,
-          role: 'user',
-          suspended: Boolean(u.disabled),
-          creditBalance: credits.balance,
-          usedThisMonth: credits.usedThisMonth,
-          source: 'firebase',
-          createdAt: u.metadata?.creationTime ?? null,
-        });
-      }
-    }
-  } catch (err) {
-    console.warn('[Admin Users] Firebase Auth listUsers error:', err);
+  // 3. Add any remaining Firebase Auth users not yet present in Firestore or Supabase
+  for (const [uid, info] of authEmailByUid.entries()) {
+    if (usersMap.has(uid)) continue;
+    const credits = await getCreditAccount(uid);
+    usersMap.set(uid, {
+      id: uid,
+      email: info.email,
+      name: info.name,
+      role: 'user',
+      suspended: info.disabled,
+      creditBalance: credits.balance,
+      usedThisMonth: credits.usedThisMonth,
+      source: 'firebase',
+      providers: info.providers,
+      createdAt: info.createdAt,
+    });
   }
 
-  // Deduplicate/merge duplicate records that share the same normalized email
-  // (e.g., same user signed in via Google, GitHub, Email/Password, or NextAuth doc ID)
+  // 4. Deduplicate/merge records sharing the same normalized email (Google + GitHub + Email -> 1 row)
   const roleRank: Record<UserRole, number> = { super_admin: 3, admin: 2, creator: 1, user: 0 };
   const mergedByIdentity = new Map<string, AdminUserRecord>();
   for (const record of usersMap.values()) {
@@ -137,6 +172,7 @@ export async function GET(req: NextRequest) {
       creditBalance: Math.max(existing.creditBalance, record.creditBalance),
       usedThisMonth: Math.max(existing.usedThisMonth, record.usedThisMonth),
       suspended: existing.suspended && record.suspended,
+      providers: Array.from(new Set([...(existing.providers || []), ...(record.providers || [])])),
     });
   }
 
