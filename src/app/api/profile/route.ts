@@ -3,17 +3,43 @@ import { z } from 'zod';
 import { requireAuth } from '@/lib/auth-utils';
 import { safeRedisGet, safeRedisSet } from '@/lib/ratelimit';
 
+const safeAvatarUrl = z
+  .string()
+  .max(400_000)
+  .refine(
+    (val) =>
+      val === '' ||
+      val.startsWith('https://') ||
+      val.startsWith('http://') ||
+      val.startsWith('/') ||
+      val.startsWith('data:image/'),
+    { message: 'Avatar URL must be an http(s) URL, relative path, or image data URL' }
+  );
+
+const safeOptionalUrl = z
+  .string()
+  .max(500)
+  .refine(
+    (val) => val === '' || val.startsWith('https://') || val.startsWith('http://'),
+    { message: 'Must be a valid http(s) URL' }
+  );
+
 const ProfileUpdateSchema = z.object({
   userId: z.string().min(1).max(128).optional(),
   profile: z.object({
     name: z.string().min(1).max(120).optional(),
-    avatar_url: z.string().url().max(500).optional().or(z.literal('')),
+    avatar_url: safeAvatarUrl.optional(),
     bio: z.string().max(1000).optional(),
     targetRole: z.string().max(150).optional(),
-    skills: z.array(z.string().max(60)).max(50).optional(),
+    skills: z.union([z.array(z.string().max(60)).max(50), z.string().max(1000)]).optional(),
+    linkedin: safeOptionalUrl.optional(),
+    github: safeOptionalUrl.optional(),
+    resume_url: z.string().max(2_000_000).optional(),
+    resume_name: z.string().max(200).optional(),
     language: z.enum(['en', 'hi']).optional(),
     timezone: z.string().max(64).optional(),
     consentAnalytics: z.boolean().optional(),
+    updated_at: z.string().max(64).optional(),
   }),
 });
 

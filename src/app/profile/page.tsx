@@ -4,7 +4,14 @@ import { useState, useEffect, Suspense } from 'react';
 import { auth, db, storage } from '@/lib/firebase';
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { updatePassword, deleteUser, signOut as firebaseSignOut } from 'firebase/auth';
+import {
+  updatePassword,
+  updateProfile,
+  deleteUser,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  signOut as firebaseSignOut,
+} from 'firebase/auth';
 import { signOut as nextAuthSignOut } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
@@ -60,21 +67,66 @@ function ProfileContent() {
   const searchParams = useSearchParams();
   const userId = user?.uid || (user as any)?.id;
 
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    try {
+      const token = await auth.currentUser?.getIdToken?.();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {
+      // Session cookie may still authenticate the request
+    }
+    return headers;
+  };
+
+  const compressImageToDataUrl = (file: File, maxSize = 320, quality = 0.82): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read image file'));
+      reader.onload = () => {
+        const img = new window.Image();
+        img.onerror = () => reject(new Error('Invalid image file'));
+        img.onload = () => {
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return reject(new Error('Canvas unavailable'));
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), 5000);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   useEffect(() => {
     if (authLoading) return;
-    
-    setName(userData?.name || '');
-    setAvatarUrl(userData?.avatar_url || '');
+
+    setName(userData?.name || user?.displayName || '');
+    setAvatarUrl(userData?.avatar_url || user?.photoURL || '');
     setBio(userData?.bio || '');
-    setSkills(userData?.skills || '');
+    setSkills(Array.isArray(userData?.skills) ? userData.skills.join(', ') : (userData?.skills || ''));
     setLinkedin(userData?.linkedin || '');
     setGithub(userData?.github || '');
     setResumeUrl(userData?.resume_url || '');
     setResumeName(userData?.resume_name || 'My_Resume.pdf');
+    try {
+      const savedTz = userData?.timezone || localStorage.getItem('ds_timezone');
+      if (savedTz) setTimezone(savedTz);
+    } catch {
+      // Ignore storage errors
+    }
     setLoading(false);
 
-    if (searchParams.get('action') === 'fix') {
-       handleHeadlessSync(user);
+    if (searchParams.get('action') === 'fix' && user && userId) {
+      handleHeadlessSync(user);
     }
   }, [authLoading, user, userData]);
 
@@ -101,34 +153,42 @@ function ProfileContent() {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!userId) {
+      setMessage({ type: 'error', text: 'Please sign in to update your profile.' });
+      return;
+    }
     setLoading(true);
     setMessage(null);
 
     const profileData = {
-      name,
+      name: name.trim(),
       avatar_url: avatarUrl,
       bio,
       skills,
-      linkedin,
-      github,
+      linkedin: linkedin.trim(),
+      github: github.trim(),
       updated_at: new Date().toISOString(),
     };
 
     try {
+      if (auth.currentUser && name.trim()) {
+        await updateProfile(auth.currentUser, { displayName: name.trim() }).catch(() => {});
+      }
       await setDoc(doc(db, 'users', userId), profileData, { merge: true });
       setMessage({ type: 'success', text: 'Profile updated successfully' });
     } catch (err: any) {
-      console.warn('[Profile] Firestore update failed, trying Redis fallback:', err.message);
+      console.warn('[Profile] Firestore update failed, trying API fallback:', err.message);
       try {
         const res = await fetch('/api/profile', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await getAuthHeaders(),
           body: JSON.stringify({ userId, profile: profileData })
         });
         if (res.ok) {
           setMessage({ type: 'success', text: 'Profile updated successfully' });
         } else {
-          throw new Error('API Sync Failed');
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.details || errData.error || 'API Sync Failed');
         }
       } catch (apiErr: any) {
         setMessage({ type: 'error', text: 'Failed to update profile: ' + apiErr.message });
@@ -140,9 +200,13 @@ function ProfileContent() {
 
   const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !userId) return;
     if (file.type !== 'application/pdf') {
       setMessage({ type: 'error', text: 'Please upload a PDF file only' });
+      return;
+    }
+    if (file.size > 1.5 * 1024 * 1024) {
+      setMessage({ type: 'error', text: 'Please upload a PDF smaller than 1.5 MB.' });
       return;
     }
 
@@ -157,17 +221,14 @@ function ProfileContent() {
       setMessage({ type: 'success', text: 'Resume uploaded successfully' });
       setResumeUploading(false);
     } catch (err: any) {
-      console.warn('[Profile] Firebase Storage upload failed, trying base64 Redis sync:', err.message);
+      console.warn('[Profile] Firebase Storage upload failed, trying base64 API sync:', err.message);
       const reader = new FileReader();
       reader.onloadend = async () => {
         const base64data = reader.result as string;
         try {
-          setResumeUrl(base64data);
-          setResumeName(file.name);
-          
           const res = await fetch('/api/profile', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: await getAuthHeaders(),
             body: JSON.stringify({
               userId,
               profile: { resume_url: base64data, resume_name: file.name }
@@ -175,9 +236,12 @@ function ProfileContent() {
           });
 
           if (res.ok) {
+            setResumeUrl(base64data);
+            setResumeName(file.name);
             setMessage({ type: 'success', text: 'Resume uploaded successfully' });
           } else {
-            throw new Error('API Sync Failed');
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.details || errData.error || 'API Sync Failed');
           }
         } catch (dbErr: any) {
           setMessage({ type: 'error', text: 'Failed to upload resume: ' + dbErr.message });
@@ -195,7 +259,11 @@ function ProfileContent() {
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !userId) return;
+    if (!file.type.startsWith('image/')) {
+      setMessage({ type: 'error', text: 'Please select a valid image file (JPG, PNG, WebP).' });
+      return;
+    }
 
     setUploading(true);
     try {
@@ -203,58 +271,84 @@ function ProfileContent() {
       await uploadBytes(storageRef, file);
       const url = await getDownloadURL(storageRef);
       setAvatarUrl(url);
+      if (auth.currentUser) {
+        await updateProfile(auth.currentUser, { photoURL: url }).catch(() => {});
+      }
       await setDoc(doc(db, 'users', userId), { avatar_url: url }, { merge: true });
-      setMessage({ type: 'success', text: 'Photo updated' });
-      setUploading(false);
+      setMessage({ type: 'success', text: 'Photo updated successfully' });
     } catch (err: any) {
-      console.warn('[Profile] Photo upload failed, trying base64 Redis sync:', err.message);
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        const base64data = reader.result as string;
+      console.warn('[Profile] Photo upload failed, trying compressed base64 sync:', err.message);
+      try {
+        const compressed = await compressImageToDataUrl(file, 320, 0.82);
+        let saved = false;
         try {
-          setAvatarUrl(base64data);
+          await setDoc(doc(db, 'users', userId), { avatar_url: compressed }, { merge: true });
+          saved = true;
+        } catch {
+          // Fall through to authenticated API route
+        }
+        if (!saved) {
           const res = await fetch('/api/profile', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: await getAuthHeaders(),
             body: JSON.stringify({
               userId,
-              profile: { avatar_url: base64data }
+              profile: { avatar_url: compressed }
             })
           });
-          if (res.ok) {
-            setMessage({ type: 'success', text: 'Photo updated successfully' });
-          } else {
-            throw new Error('API Sync Failed');
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.details || errData.error || 'API Sync Failed');
           }
-        } catch (dbErr: any) {
-          setMessage({ type: 'error', text: 'Failed to upload photo: ' + dbErr.message });
-        } finally {
-          setUploading(false);
         }
-      };
-      reader.onerror = () => {
-        setMessage({ type: 'error', text: 'Failed to read image file' });
-        setUploading(false);
-      };
-      reader.readAsDataURL(file);
+        setAvatarUrl(compressed);
+        setMessage({ type: 'success', text: 'Photo updated successfully' });
+      } catch (dbErr: any) {
+        setMessage({ type: 'error', text: 'Failed to upload photo: ' + dbErr.message });
+      }
+    } finally {
+      setUploading(false);
     }
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPassword) return;
-    if (!auth.currentUser) {
-      setMessage({ type: 'error', text: 'Password change is only available for email/password accounts. Use social login provider to update credentials.' });
+    if (!newPassword) {
+      setMessage({ type: 'error', text: 'Please enter a new password.' });
+      return;
+    }
+    if (newPassword.length < 6) {
+      setMessage({ type: 'error', text: 'New password must be at least 6 characters long.' });
+      return;
+    }
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      setMessage({ type: 'error', text: 'Password change is only available for email/password accounts. Use your social login provider to update credentials.' });
+      return;
+    }
+    const hasPasswordProvider = currentUser.providerData.some((p) => p.providerId === 'password');
+    if (!hasPasswordProvider) {
+      setMessage({ type: 'error', text: 'You signed in with Google/GitHub. Manage your password in your provider account settings.' });
       return;
     }
     setLoading(true);
     try {
-      await updatePassword(auth.currentUser, newPassword);
-      setMessage({ type: 'success', text: 'Security settings updated' });
+      if (currentPassword && currentUser.email) {
+        const cred = EmailAuthProvider.credential(currentUser.email, currentPassword);
+        await reauthenticateWithCredential(currentUser, cred);
+      }
+      await updatePassword(currentUser, newPassword);
+      setMessage({ type: 'success', text: 'Password updated successfully' });
       setNewPassword('');
       setCurrentPassword('');
     } catch (err: any) {
-      setMessage({ type: 'error', text: err.message });
+      if (err?.code === 'auth/requires-recent-login') {
+        setMessage({ type: 'error', text: 'For security, please enter your current password or sign in again before changing your password.' });
+      } else if (err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential') {
+        setMessage({ type: 'error', text: 'Your current password is incorrect.' });
+      } else {
+        setMessage({ type: 'error', text: err?.message || 'Failed to update password.' });
+      }
     } finally {
       setLoading(false);
     }
@@ -271,11 +365,19 @@ function ProfileContent() {
     }
     setLoading(true);
     try {
-      await deleteDoc(doc(db, 'users', userId));
       await deleteUser(auth.currentUser);
+      if (userId) {
+        await deleteDoc(doc(db, 'users', userId)).catch(() => {});
+      }
+      await nextAuthSignOut({ redirect: false }).catch(() => {});
       router.push('/signup');
     } catch (err: any) {
-      setMessage({ type: 'error', text: 'Please log in again to delete account' });
+      setConfirmDelete(false);
+      if (err?.code === 'auth/requires-recent-login') {
+        setMessage({ type: 'error', text: 'For security, please log out and sign in again before deleting your account.' });
+      } else {
+        setMessage({ type: 'error', text: err?.message || 'Please log in again to delete account.' });
+      }
     } finally {
       setLoading(false);
     }
@@ -507,11 +609,12 @@ function ProfileContent() {
                                     setMessage({ type: 'success', text: 'Resume removed' });
                                   } catch (err) {
                                     try {
-                                      await fetch('/api/profile', {
+                                      const res = await fetch('/api/profile', {
                                         method: 'POST',
-                                        headers: { 'Content-Type': 'application/json' },
+                                        headers: await getAuthHeaders(),
                                         body: JSON.stringify({ userId, profile: { resume_url: '', resume_name: '' } })
                                       });
+                                      if (!res.ok) throw new Error('API sync failed');
                                       setMessage({ type: 'success', text: 'Resume removed' });
                                     } catch (apiErr) {
                                       setMessage({ type: 'error', text: 'Failed to remove resume' });
@@ -573,9 +676,12 @@ function ProfileContent() {
                 <form onSubmit={handleChangePassword} className="space-y-10 max-w-2xl">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-3">
-                      <label className="text-[10px] font-bold text-stone-400 uppercase tracking-widest ml-1">Current Password</label>
+                      <label htmlFor="profile-current-password" className="text-[10px] font-bold text-stone-400 uppercase tracking-widest ml-1">Current Password</label>
                       <input 
+                        id="profile-current-password"
+                        name="current-password"
                         type="password" 
+                        autoComplete="current-password"
                         value={currentPassword} 
                         onChange={(e) => setCurrentPassword(e.target.value)} 
                         placeholder="••••••••"
@@ -583,9 +689,13 @@ function ProfileContent() {
                       />
                     </div>
                     <div className="space-y-3">
-                      <label className="text-[10px] font-bold text-stone-400 uppercase tracking-widest ml-1">New Password</label>
+                      <label htmlFor="profile-new-password" className="text-[10px] font-bold text-stone-400 uppercase tracking-widest ml-1">New Password</label>
                       <input 
+                        id="profile-new-password"
+                        name="new-password"
                         type="password" 
+                        autoComplete="new-password"
+                        minLength={6}
                         value={newPassword} 
                         onChange={(e) => setNewPassword(e.target.value)} 
                         placeholder="••••••••"
@@ -644,13 +754,35 @@ function ProfileContent() {
                   <h2 className="text-3xl font-extrabold text-stone-900 tracking-tight">Preferences & Locale</h2>
                 </div>
 
-                <form onSubmit={(e) => {
+                <form onSubmit={async (e) => {
                   e.preventDefault();
                   setLoading(true);
-                  setTimeout(() => {
+                  const prefs = { language, timezone };
+                  try {
+                    localStorage.setItem('ds_timezone', timezone);
+                    localStorage.setItem('ds_language', language);
+                  } catch {
+                    // Ignore storage errors
+                  }
+                  try {
+                    if (userId) {
+                      try {
+                        await setDoc(doc(db, 'users', userId), prefs, { merge: true });
+                      } catch {
+                        const res = await fetch('/api/profile', {
+                          method: 'POST',
+                          headers: await getAuthHeaders(),
+                          body: JSON.stringify({ userId, profile: prefs }),
+                        });
+                        if (!res.ok) throw new Error('Failed to save preferences');
+                      }
+                    }
+                    setMessage({ type: 'success', text: 'System settings saved successfully' });
+                  } catch (err: any) {
+                    setMessage({ type: 'error', text: err?.message || 'Failed to save preferences' });
+                  } finally {
                     setLoading(false);
-                    setMessage({ type: 'success', text: 'System settings updated successfully' });
-                  }, 600);
+                  }
                 }} className="space-y-10 max-w-2xl">
                   
                   {/* Language Option */}
