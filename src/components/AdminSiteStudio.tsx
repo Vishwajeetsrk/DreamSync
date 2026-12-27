@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Eye, EyeOff, Plus, Save, Share2, Trash2, Users, BarChart3 } from 'lucide-react';
+import { Eye, EyeOff, Plus, Save, Share2, Trash2, Users, BarChart3, Upload, Linkedin } from 'lucide-react';
 import { DEFAULT_SITE_CONFIG, type SiteConfig } from '@/lib/site-config';
 
 interface Props {
@@ -74,9 +74,40 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
       ...c,
       team: [
         ...c.team,
-        { id: `tm-${Date.now()}`, name: 'New Member', role: 'Role', image: '/DreamSynclogo.png' },
+        { id: `tm-${Date.now()}`, name: 'New Member', role: 'Role', image: '/DreamSynclogo.png', bio: '', linkedin: '' },
       ],
     }));
+  };
+
+  // Client-side smart resize/compress for laptop & mobile image uploads
+  const handleImageUpload = (memberId: string, file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      onNotify('Please select a valid image file (PNG, JPG, WebP).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 320;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        setConfig((c) => ({
+          ...c,
+          team: c.team.map((t) => (t.id === memberId ? { ...t, image: compressed } : t)),
+        }));
+        onNotify('Photo uploaded & compressed — click "Save All Changes" to publish.');
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
   };
 
   return (
@@ -281,15 +312,26 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
             <Plus className="h-3.5 w-3.5" /> Add Member
           </button>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {config.team.map((m, idx) => (
-            <div key={m.id} className="rounded-xl border border-[var(--border)] p-4 flex items-start gap-3">
-              <img
-                src={m.image || '/DreamSynclogo.png'}
-                alt={m.name}
-                className="h-14 w-14 rounded-xl object-cover border border-stone-200 bg-stone-50 shrink-0"
-              />
-              <div className="flex-1 space-y-2 min-w-0">
+            <div key={m.id} className="rounded-2xl border border-[var(--border)] p-4 flex flex-col sm:flex-row items-start gap-4">
+              <div className="flex sm:flex-col items-center gap-2 shrink-0">
+                <img
+                  src={m.image || '/DreamSynclogo.png'}
+                  alt={m.name}
+                  className="h-16 w-16 rounded-2xl object-cover border border-stone-200 bg-stone-50"
+                />
+                <label className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-[10px] font-bold text-stone-700 hover:bg-blue-50 hover:text-blue-600 transition">
+                  <Upload className="h-3 w-3" /> Upload
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleImageUpload(m.id, e.target.files?.[0])}
+                  />
+                </label>
+              </div>
+              <div className="flex-1 space-y-2 w-full min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-stone-400">#{idx + 1}</span>
                   <button
@@ -323,15 +365,41 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
                   placeholder="Role / Department"
                   className="input-field !py-1.5 text-xs"
                 />
+                <textarea
+                  rows={2}
+                  value={m.bio || ''}
+                  onChange={(e) =>
+                    setConfig((c) => ({
+                      ...c,
+                      team: c.team.map((t) => (t.id === m.id ? { ...t, bio: e.target.value } : t)),
+                    }))
+                  }
+                  placeholder="Short bio / quote..."
+                  className="input-field !py-1.5 text-xs"
+                />
+                <div className="relative">
+                  <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-blue-600" />
+                  <input
+                    value={m.linkedin || ''}
+                    onChange={(e) =>
+                      setConfig((c) => ({
+                        ...c,
+                        team: c.team.map((t) => (t.id === m.id ? { ...t, linkedin: e.target.value } : t)),
+                      }))
+                    }
+                    placeholder="LinkedIn Profile URL (https://linkedin.com/in/...)"
+                    className="input-field !pl-8 !py-1.5 text-xs"
+                  />
+                </div>
                 <input
-                  value={m.image}
+                  value={m.image.startsWith('data:') ? '' : m.image}
                   onChange={(e) =>
                     setConfig((c) => ({
                       ...c,
                       team: c.team.map((t) => (t.id === m.id ? { ...t, image: e.target.value } : t)),
                     }))
                   }
-                  placeholder="Image URL (/Anand.jpeg or https://...)"
+                  placeholder={m.image.startsWith('data:') ? 'Custom uploaded photo active (or paste URL)' : 'Image URL (/Anand.jpeg or https://...)'}
                   className="input-field !py-1.5 text-xs"
                 />
               </div>

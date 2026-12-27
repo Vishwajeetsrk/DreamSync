@@ -37,7 +37,9 @@ const SiteConfigSchema = z.object({
         id: z.string().min(1).max(80),
         name: z.string().min(1).max(100),
         role: z.string().min(1).max(100),
-        image: z.string().max(400),
+        image: z.string().max(250_000),
+        bio: z.string().max(600).optional(),
+        linkedin: z.string().max(300).optional(),
       })
     )
     .max(50),

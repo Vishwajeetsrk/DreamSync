@@ -5,6 +5,8 @@ export interface TeamMember {
   name: string;
   role: string;
   image: string;
+  bio?: string;
+  linkedin?: string;
 }
 
 export interface SiteStatsOverride {
@@ -89,12 +91,19 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     github: 'https://github.com/Vishwajeetsrk/DreamSync',
   },
   team: [
-    { id: 'tm-anand', name: 'Anand Biniya', role: 'Leadership', image: '/Anand.jpeg' },
-    { id: 'tm-ayush', name: 'Ayush Bajpai', role: 'Operations', image: '/Ayush.jpeg' },
-    { id: 'tm-vishwajeet', name: 'Vishwajeet', role: 'CE Training', image: '/vishwajeet.jpeg' },
-    { id: 'tm-chaitanya', name: 'Chaitanya Khaleja', role: 'Programme', image: '/Chaitanya.jpeg' },
-    { id: 'tm-nisha', name: 'Nisha Das', role: 'Resources', image: '/Nisha.jpeg' },
-    { id: 'tm-hrithik', name: 'Hrithik Kumar', role: 'Project Management', image: '/Hrithik.jpg' },
+    {
+      id: 'tm-anand',
+      name: 'Anand Biniya',
+      role: 'Leadership',
+      image: '/Anand.jpeg',
+      bio: 'Strategic visionary leading DreamSync\'s AI evolution. Dedicated to bridging the gap between talent and opportunity for Indian students.',
+      linkedin: 'https://www.linkedin.com/in/anandbin/',
+    },
+    { id: 'tm-ayush', name: 'Ayush Bajpai', role: 'Operations', image: '/Ayush.jpeg', bio: '', linkedin: '' },
+    { id: 'tm-vishwajeet', name: 'Vishwajeet', role: 'CE Training', image: '/vishwajeet.jpeg', bio: '', linkedin: '' },
+    { id: 'tm-chaitanya', name: 'Chaitanya Khaleja', role: 'Programme', image: '/Chaitanya.jpeg', bio: '', linkedin: '' },
+    { id: 'tm-nisha', name: 'Nisha Das', role: 'Resources', image: '/Nisha.jpeg', bio: '', linkedin: '' },
+    { id: 'tm-hrithik', name: 'Hrithik Kumar', role: 'Project Management', image: '/Hrithik.jpg', bio: '', linkedin: '' },
   ],
   faqs: [
     {
