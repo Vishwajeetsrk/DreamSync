@@ -11,18 +11,38 @@ import { searchWeb } from '@/lib/serper';
 import { verifyRequestCaller } from '@/lib/auth-utils';
 import { getCreditAccount } from '@/lib/ai-credits';
 import { buildDreamSyncGuidePrompt } from '@/lib/dreamsync-knowledge';
+import { sanitizePromptInput } from '@/lib/security';
 
 const MessageSchema = z.object({
   role: z.enum(['user', 'assistant']),
-  content: z.string().min(1),
+  content: z.string().min(1).max(2000),
 });
 
 const BodySchema = z.object({
-  messages: z.array(MessageSchema),
-  context: z.string().optional(),
+  messages: z.array(MessageSchema).min(1).max(20),
+  context: z.string().max(1000).optional(),
   mode: z.enum(['career', 'guide']).optional(),
   currentPath: z.string().max(200).optional(),
 });
+
+const LIVE_SEARCH_KEYWORDS =
+  /\b(job|jobs|salary|salaries|live|hiring|latest|today|2026|2025|news|update|scholarship|exam|deadline|govt|government|scheme|internship|course|apply|portal|link|official|website|recruitment|vacancy|opening)\b/i;
+
+function sanitizeLinkUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 const SYSTEM_PROMPT = `You are "AI Career Agent" — a high-efficiency career coach. You MUST follow the Direct Answer Protocol:
 
@@ -72,25 +92,53 @@ export async function POST(req: NextRequest) {
     const parsed = BodySchema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: 'Invalid input' }, { status: 400 });
 
-    const lastUserMsg = parsed.data.messages.filter(m => m.role === 'user').pop();
+    const lastUserMsg = parsed.data.messages.filter((m) => m.role === 'user').pop();
     let searchContext = '';
+    let verifiedSearchLinks: Array<{ platform: string; url: string; label: string }> = [];
 
     if (lastUserMsg) {
-      const safety = validateCareerInput(lastUserMsg.content);
-      if (!safety.allowed) return NextResponse.json({ error: 'Safety Violation', details: safety.message }, { status: 400 });
+      const cleanLast = sanitizePromptInput(lastUserMsg.content, 1500);
+      const safety = validateCareerInput(cleanLast);
+      if (!safety.allowed) {
+        return NextResponse.json({ error: 'Safety Violation', details: safety.message }, { status: 400 });
+      }
 
-      // Detect if search is needed (Jobs, Salary, Live data)
-      const query = lastUserMsg.content.toLowerCase();
-      if (query.includes('job') || query.includes('salary') || query.includes('live') || query.includes('hiring')) {
-        const fullQuery = `latest ${lastUserMsg.content} recruitment India 2026`;
-        const results = await searchWeb(fullQuery);
+      // Live real-time web grounding for latest jobs, salaries, schemes, exams, courses, official links
+      if (LIVE_SEARCH_KEYWORDS.test(cleanLast)) {
+        const year = new Date().getFullYear();
+        const searchQuery = /\b20\d{2}\b/.test(cleanLast)
+          ? `${cleanLast} India official`
+          : `latest ${cleanLast} India ${year}`;
+        const results = await searchWeb(searchQuery).catch(() => []);
         if (results.length > 0) {
-          searchContext = `REAL-TIME SEARCH RESULTS:\n${results.map(r => `- ${r.title}: ${r.link}\n  ${r.snippet}`).join('\n')}`;
+          verifiedSearchLinks = results
+            .map((r) => {
+              const safe = sanitizeLinkUrl(r.link);
+              if (!safe) return null;
+              let host = 'Web';
+              try {
+                host = new URL(safe).hostname.replace(/^www\./, '');
+              } catch {
+                // fallback
+              }
+              return { platform: host, url: safe, label: String(r.title || host).slice(0, 70) };
+            })
+            .filter((x): x is { platform: string; url: string; label: string } => Boolean(x))
+            .slice(0, 5);
+
+          searchContext = `REAL-TIME VERIFIED SEARCH RESULTS (prioritize for accuracy & latest info, include direct links):\n${results
+            .slice(0, 6)
+            .map((r) => `- ${r.title}: ${r.link}\n  ${r.snippet}`)
+            .join('\n')}`;
         }
       }
     }
 
     const { messages, context = '', mode = 'career', currentPath } = parsed.data;
+    const sanitizedMessages = messages.map((m) => ({
+      role: m.role,
+      content: sanitizePromptInput(m.content, 2000),
+    }));
 
     let systemPrompt = SYSTEM_PROMPT;
     if (mode === 'guide') {
@@ -105,14 +153,46 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const { content, provider } = await callAI([
-      { role: 'system', content: systemPrompt },
-      ...(searchContext ? [{ role: 'user' as const, content: searchContext }] : []),
-      ...(context ? [{ role: 'user' as const, content: `Context: ${context}` }] : []),
-      ...messages.map(m => ({ role: m.role, content: m.content }))
-    ], { jsonMode: true, skipCache: mode === 'guide' });
+    const { content, provider } = await callAI(
+      [
+        { role: 'system', content: systemPrompt },
+        ...(searchContext ? [{ role: 'user' as const, content: searchContext }] : []),
+        ...(context ? [{ role: 'user' as const, content: `Context: ${sanitizePromptInput(context, 1000)}` }] : []),
+        ...sanitizedMessages,
+      ],
+      { jsonMode: true, skipCache: mode === 'guide' || Boolean(searchContext) }
+    );
 
-    return NextResponse.json({ ...parseJSON<any>(content), _provider: provider });
+    const aiPayload = parseJSON<any>(content) || {};
+    const rawLinks = Array.isArray(aiPayload.jobLinks) ? aiPayload.jobLinks : [];
+    const safeAiLinks = rawLinks
+      .map((l: any) => {
+        const safe = sanitizeLinkUrl(l?.url);
+        if (!safe) return null;
+        return {
+          platform: String(l?.platform || (safe.startsWith('/') ? 'DreamSync' : 'Web')).slice(0, 40),
+          url: safe,
+          label: String(l?.label || safe).slice(0, 80),
+        };
+      })
+      .filter((x: any): x is { platform: string; url: string; label: string } => Boolean(x));
+
+    // Merge verified search links without duplicates
+    const seenUrls = new Set(safeAiLinks.map((l: { url: string }) => l.url));
+    const finalLinks = [...safeAiLinks];
+    for (const v of verifiedSearchLinks) {
+      if (!seenUrls.has(v.url) && finalLinks.length < 6) {
+        seenUrls.add(v.url);
+        finalLinks.push(v);
+      }
+    }
+
+    return NextResponse.json({
+      ...aiPayload,
+      jobLinks: finalLinks,
+      _grounded: verifiedSearchLinks.length > 0,
+      _provider: provider,
+    });
   } catch (error: any) {
     console.error('[career-agent] Error:', error);
     return NextResponse.json({ 
