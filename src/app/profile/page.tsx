@@ -63,9 +63,25 @@ function ProfileContent() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showSupport, setShowSupport] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const userId = user?.uid || (user as any)?.id;
+
+  useEffect(() => {
+    const apply = (cfg: any) => {
+      if (typeof cfg?.navVisibility?.showSupport === 'boolean') {
+        setShowSupport(cfg.navVisibility.showSupport);
+      }
+    };
+    fetch('/api/site-config', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => apply(d?.config))
+      .catch(() => {});
+    const onUpdate = (e: Event) => apply((e as CustomEvent).detail);
+    window.addEventListener('ds-site-config-updated', onUpdate);
+    return () => window.removeEventListener('ds-site-config-updated', onUpdate);
+  }, []);
 
   const getAuthHeaders = async (): Promise<Record<string, string>> => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -491,21 +507,23 @@ function ProfileContent() {
                   </div>
                 </div>
 
-                <Link 
-                  href="/donate" 
-                  className="w-full bg-amber-50 group hover:bg-amber-100 border border-amber-100 p-6 rounded-[2.5rem] flex items-center justify-between gap-4 transition-all shadow-sm"
-                >
-                   <div className="flex items-center gap-4">
-                      <div className="p-3 bg-white rounded-2xl shadow-sm text-amber-500 group-hover:scale-110 transition-transform">
-                        <Coffee className="w-6 h-6 fill-current" />
-                      </div>
-                      <div className="text-left">
-                        <p className="text-xs font-extrabold text-amber-900 uppercase tracking-widest leading-none">Support Us</p>
-                        <p className="text-[10px] font-bold text-amber-700/60 uppercase mt-1">Help more students</p>
-                      </div>
-                   </div>
-                   <ArrowRight className="w-5 h-5 text-amber-300 group-hover:translate-x-1 transition-transform" />
-                </Link>
+                {showSupport && (
+                  <Link 
+                    href="/donate" 
+                    className="w-full bg-amber-50 group hover:bg-amber-100 border border-amber-100 p-6 rounded-[2.5rem] flex items-center justify-between gap-4 transition-all shadow-sm"
+                  >
+                     <div className="flex items-center gap-4">
+                        <div className="p-3 bg-white rounded-2xl shadow-sm text-amber-500 group-hover:scale-110 transition-transform">
+                          <Coffee className="w-6 h-6 fill-current" />
+                        </div>
+                        <div className="text-left">
+                          <p className="text-xs font-extrabold text-amber-900 uppercase tracking-widest leading-none">Support Us</p>
+                          <p className="text-[10px] font-bold text-amber-700/60 uppercase mt-1">Help more students</p>
+                        </div>
+                     </div>
+                     <ArrowRight className="w-5 h-5 text-amber-300 group-hover:translate-x-1 transition-transform" />
+                  </Link>
+                )}
               </div>
 
               {/* Form Area */}

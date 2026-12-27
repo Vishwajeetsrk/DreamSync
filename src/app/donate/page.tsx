@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import { Heart, Zap, Shield, Star, Copy, Check, Coffee, Pizza, PartyPopper, Rocket, HeartHandshake, Lock, Sparkles, IndianRupee, Globe, ShieldCheck, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 
 const upiId = 'vishwajeetsrk-1@okhdfcbank';
@@ -47,6 +47,44 @@ function Brain({ className }: { className?: string }) {
 
 export default function DonatePage() {
   const [copied, setCopied] = useState(false);
+  const [showSupport, setShowSupport] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const apply = (cfg: any) => {
+      if (typeof cfg?.navVisibility?.showSupport === 'boolean') {
+        setShowSupport(cfg.navVisibility.showSupport);
+      } else {
+        setShowSupport(true);
+      }
+    };
+    fetch('/api/site-config', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => apply(d?.config))
+      .catch(() => setShowSupport(true));
+    const onUpdate = (e: Event) => apply((e as CustomEvent).detail);
+    window.addEventListener('ds-site-config-updated', onUpdate);
+    return () => window.removeEventListener('ds-site-config-updated', onUpdate);
+  }, []);
+
+  if (showSupport === false) {
+    return (
+      <div className="min-h-screen bg-stone-50/50 pt-36 pb-24 px-6 flex items-center justify-center">
+        <div className="max-w-md w-full bg-white border border-stone-200 rounded-3xl p-8 text-center space-y-5 shadow-sm">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-stone-100 text-stone-500 flex items-center justify-center">
+            <Heart className="w-6 h-6" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-stone-900">Support Page Unavailable</h1>
+          <p className="text-sm text-stone-500">
+            This page is currently hidden by the site administrator. All DreamSync career tools remain free to use.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <Link href="/" className="btn-primary text-xs px-5 py-2.5">Back Home</Link>
+            <Link href="/dashboard" className="btn-secondary text-xs px-5 py-2.5">Open Dashboard</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleCopy = () => {
     navigator.clipboard.writeText(upiId);

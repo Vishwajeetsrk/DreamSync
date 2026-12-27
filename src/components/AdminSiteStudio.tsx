@@ -45,6 +45,9 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return onNotify(data.details || data.error || 'Failed to save config');
       setConfig(data.config);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('ds-site-config-updated', { detail: data.config }));
+      }
       onNotify('Site settings saved live!');
     } finally {
       setSaving(false);

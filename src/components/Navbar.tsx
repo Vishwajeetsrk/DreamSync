@@ -30,13 +30,17 @@ export default function Navbar() {
   const pathname = usePathname();
 
   useEffect(() => {
-    fetch('/api/site-config')
+    const apply = (cfg: any) => {
+      if (cfg?.navVisibility) setNavVis((prev) => ({ ...prev, ...cfg.navVisibility }));
+      if (Array.isArray(cfg?.features)) setFeatureFlags(cfg.features);
+    };
+    fetch('/api/site-config', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.config?.navVisibility) setNavVis((prev) => ({ ...prev, ...d.config.navVisibility }));
-        if (Array.isArray(d?.config?.features)) setFeatureFlags(d.config.features);
-      })
+      .then((d) => apply(d?.config))
       .catch(() => {});
+    const onUpdate = (e: Event) => apply((e as CustomEvent).detail);
+    window.addEventListener('ds-site-config-updated', onUpdate);
+    return () => window.removeEventListener('ds-site-config-updated', onUpdate);
   }, []);
 
   useEffect(() => {
