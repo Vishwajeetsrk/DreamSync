@@ -204,7 +204,8 @@ async function callGemini(messages: AIMessage[], opts: AIOptions): Promise<Provi
     parts: [{ text: m.content }],
   }));
 
-  const models = ['gemini-2.0-flash', 'gemini-1.5-flash'];
+  // Verified live fast Gemini models (Dec 2026)
+  const models = ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
   let lastError = '';
   let lastStatus = 0;
   const start = Date.now();
@@ -394,9 +395,9 @@ export async function callAI(messages: AIMessage[], opts: AIOptions = {}): Promi
 
   const providers = [
     { name: 'Groq', fn: () => callGroq(safeMessages, opts) },
+    { name: 'Gemini', fn: () => callGemini(safeMessages, opts) },
     { name: 'OpenRouter', fn: () => callOpenRouter(safeMessages, opts) },
     { name: 'OpenAI', fn: () => callOpenAI(safeMessages, opts) },
-    { name: 'Gemini', fn: () => callGemini(safeMessages, opts) },
   ];
 
   for (const p of providers) {
