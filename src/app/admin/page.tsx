@@ -26,6 +26,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import AdminBlogStudio from '@/components/AdminBlogStudio';
+import { signIn as nextAuthSignIn } from 'next-auth/react';
 
 type Tab = 'overview' | 'users' | 'blog' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
 
@@ -89,6 +90,7 @@ interface SkillItem {
   category: string;
   description: string;
   persona: string;
+  systemPrompt: string;
   creditCost: number;
   enabled: boolean;
   outputFormats: string[];
@@ -113,6 +115,8 @@ export default function AdminCommandCenterPage() {
   const [userSearch, setUserSearch] = useState('');
   const [usersMessage, setUsersMessage] = useState<string | null>(null);
   const [skills, setSkills] = useState<SkillItem[]>([]);
+  const [editingSkillId, setEditingSkillId] = useState<string | null>(null);
+  const [skillDraft, setSkillDraft] = useState<{ systemPrompt: string; creditCost: number }>({ systemPrompt: '', creditCost: 2 });
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -224,6 +228,28 @@ export default function AdminCommandCenterPage() {
       showToast(`${skill.name} ${data.skill.enabled ? 'enabled' : 'disabled'}`);
     } else {
       showToast('Failed to update skill');
+    }
+  };
+
+  const saveSkillEdit = async (skillId: string) => {
+    const headers = await getAuthHeaders();
+    const res = await fetch('/api/skills', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({
+        id: skillId,
+        systemPrompt: skillDraft.systemPrompt,
+        creditCost: Number(skillDraft.creditCost),
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setSkills((prev) => prev.map((s) => (s.id === skillId ? data.skill : s)));
+      setEditingSkillId(null);
+      showToast('Skill prompt & credit cost saved!');
+    } else {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.details || err.error || 'Failed to save skill');
     }
   };
 
@@ -372,6 +398,7 @@ export default function AdminCommandCenterPage() {
       );
     }
     if (id === 'ai-providers') {
+      const total = health ? health.services.aiProviders.length : 4;
       const configured = health ? health.services.aiProviders.filter((p) => p.configured).length : 0;
       return (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-2">
@@ -379,8 +406,8 @@ export default function AdminCommandCenterPage() {
             <span className="text-xs font-bold uppercase tracking-wider text-stone-400">AI Providers</span>
             <GripVertical className="h-4 w-4 text-stone-300 cursor-grab" />
           </div>
-          <p className="text-3xl font-extrabold">{health ? `${configured}/3` : '—'}</p>
-          <p className="text-xs text-stone-500">Groq → Gemini → OpenRouter</p>
+          <p className="text-3xl font-extrabold">{health ? `${configured}/${total}` : '—'}</p>
+          <p className="text-xs text-stone-500">Groq → Gemini → OpenRouter → OpenAI</p>
         </div>
       );
     }
@@ -668,62 +695,130 @@ export default function AdminCommandCenterPage() {
       {/* AI SKILLS */}
       {tab === 'skills' && (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {skills.map((skill) => (
-            <div key={skill.id} className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">{skill.category}</span>
-                  <h3 className="font-bold text-lg">{skill.name}</h3>
-                  <p className="text-sm text-stone-500 mt-1">{skill.description}</p>
+          {skills.map((skill) => {
+            const isEditing = editingSkillId === skill.id;
+            return (
+              <div key={skill.id} className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">{skill.category}</span>
+                    <h3 className="font-bold text-lg">{skill.name}</h3>
+                    <p className="text-sm text-stone-500 mt-1">{skill.description}</p>
+                  </div>
+                  <button
+                    onClick={() => toggleSkill(skill)}
+                    aria-label={`Toggle ${skill.name}`}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition min-h-[36px] ${
+                      skill.enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-stone-100 text-stone-600 border-stone-200'
+                    }`}
+                  >
+                    {skill.enabled ? 'Enabled' : 'Disabled'}
+                  </button>
                 </div>
-                <button
-                  onClick={() => toggleSkill(skill)}
-                  aria-label={`Toggle ${skill.name}`}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition min-h-[36px] ${
-                    skill.enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-stone-100 text-stone-600 border-stone-200'
-                  }`}
-                >
-                  {skill.enabled ? 'Enabled' : 'Disabled'}
-                </button>
+
+                {isEditing ? (
+                  <div className="space-y-3 pt-2 border-t border-stone-100">
+                    <label className="block text-xs font-bold text-stone-600">System Prompt</label>
+                    <textarea
+                      rows={4}
+                      value={skillDraft.systemPrompt}
+                      onChange={(e) => setSkillDraft((d) => ({ ...d, systemPrompt: e.target.value }))}
+                      className="input-field text-xs"
+                    />
+                    <div className="flex items-center gap-3">
+                      <label className="text-xs font-bold text-stone-600">Credits / call:</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={skillDraft.creditCost}
+                        onChange={(e) => setSkillDraft((d) => ({ ...d, creditCost: Number(e.target.value) }))}
+                        className="input-field !w-24 !py-1.5 text-xs"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={() => saveSkillEdit(skill.id)} className="btn-primary !px-4 !py-2 text-xs">Save</button>
+                      <button onClick={() => setEditingSkillId(null)} className="btn-outline !px-4 !py-2 text-xs">Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap gap-2">
+                      <span className="rounded-lg bg-stone-100 px-2.5 py-1 font-medium">Cost: {skill.creditCost} credits</span>
+                      {skill.outputFormats.map((f) => (
+                        <span key={f} className="rounded-lg bg-blue-50 text-blue-700 px-2.5 py-1 font-medium">{f}</span>
+                      ))}
+                    </div>
+                    <button
+                      onClick={() => {
+                        setEditingSkillId(skill.id);
+                        setSkillDraft({ systemPrompt: skill.systemPrompt, creditCost: skill.creditCost });
+                      }}
+                      className="btn-outline !px-3 !py-1.5 text-xs"
+                    >
+                      Edit Skill
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <span className="rounded-lg bg-stone-100 px-2.5 py-1 font-medium">Cost: {skill.creditCost} credits</span>
-                {skill.outputFormats.map((f) => (
-                  <span key={f} className="rounded-lg bg-blue-50 text-blue-700 px-2.5 py-1 font-medium">{f}</span>
-                ))}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </section>
       )}
 
       {/* CONNECTORS */}
       {tab === 'connectors' && (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {(health?.connectors || []).map((c) => (
-            <div key={c.id} className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-bold">{c.name}</h3>
-                  <p className="text-xs text-stone-500">{c.description}</p>
+          {(health?.connectors || []).map((c) => {
+            const liveStatus =
+              c.id === 'supabase' && health?.services.supabase.ok
+                ? 'HEALTHY'
+                : c.id === 'redis' && health?.services.redis.ok
+                  ? 'HEALTHY'
+                  : c.status;
+            const liveDetail =
+              c.id === 'supabase' && health?.services.supabase.ok
+                ? `Live ping passed (${health.services.supabase.latencyMs}ms).`
+                : c.id === 'redis' && health?.services.redis.ok
+                  ? `Live ping passed (${health.services.redis.latencyMs}ms).`
+                  : c.detail;
+            const canOAuthConnect = c.id === 'google-drive' || c.id === 'github';
+
+            return (
+              <div key={c.id} className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-bold">{c.name}</h3>
+                    <p className="text-xs text-stone-500">{c.description}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold border ${
+                    liveStatus === 'CONNECTED' || liveStatus === 'HEALTHY'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : liveStatus === 'NOT_CONFIGURED'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-stone-100 text-stone-600 border-stone-200'
+                  }`}>{liveStatus}</span>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold border ${
-                  c.status === 'CONNECTED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : c.status === 'NOT_CONFIGURED' ? 'bg-amber-50 text-amber-700 border-amber-200'
-                    : 'bg-stone-100 text-stone-600 border-stone-200'
-                }`}>{c.status}</span>
+                <p className="text-xs text-stone-600">{liveDetail}</p>
+                {c.redirectUri && <p className="text-[11px] font-mono text-stone-500 break-all">Redirect: {c.redirectUri}</p>}
+                {c.scopes && c.scopes.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {c.scopes.map((s) => (
+                      <span key={s} className="rounded bg-stone-100 px-2 py-0.5 text-[10px] font-mono text-stone-600">{s}</span>
+                    ))}
+                  </div>
+                )}
+                {canOAuthConnect && c.status !== 'NOT_CONFIGURED' && (
+                  <button
+                    onClick={() => nextAuthSignIn(c.id === 'google-drive' ? 'google' : 'github', { callbackUrl: '/admin' })}
+                    className="btn-outline !px-4 !py-2 text-xs"
+                  >
+                    Connect {c.id === 'google-drive' ? 'Google' : 'GitHub'}
+                  </button>
+                )}
               </div>
-              <p className="text-xs text-stone-600">{c.detail}</p>
-              {c.redirectUri && <p className="text-[11px] font-mono text-stone-500 break-all">Redirect: {c.redirectUri}</p>}
-              {c.scopes && c.scopes.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {c.scopes.map((s) => (
-                    <span key={s} className="rounded bg-stone-100 px-2 py-0.5 text-[10px] font-mono text-stone-600">{s}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </section>
       )}
 
