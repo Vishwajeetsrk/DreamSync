@@ -112,7 +112,109 @@ const DEFAULT_STARTER_POST: BlogPost = {
 `.trim(),
 };
 
-let memoryPosts: BlogPost[] = [DEFAULT_STARTER_POST];
+const SECOND_STARTER_POST: BlogPost = {
+  id: 'ds-beat-ats-2027',
+  slug: 'beat-ats-resume-filters-2027',
+  title: 'How to Beat ATS Resume Filters in 2027 (Complete Guide)',
+  excerpt: 'Learn how modern Applicant Tracking Systems scan resumes in 2026–2027, avoid instant rejection traps, and format your bullets for more interviews.',
+  coverImage: '/DreamSynclogo.png',
+  videoUrl: '',
+  authorName: 'DreamSync Editorial',
+  tags: ['ATS', 'Resume', '2027', 'Job Search'],
+  seoTitle: 'How to Beat ATS Resume Filters in 2027 | DreamSync',
+  seoDescription: 'Practical checklist, comparison table, and keyword strategy to pass ATS resume screening in 2026–2027.',
+  status: 'published',
+  readMinutes: 5,
+  publishedAt: '2026-12-27T01:00:00.000Z',
+  createdAt: '2026-12-27T01:00:00.000Z',
+  updatedAt: '2026-12-27T01:00:00.000Z',
+  contentHtml: `
+<p>Most companies in India filter applications using <strong>Applicant Tracking Systems (ATS)</strong> before a human recruiter ever sees your CV. In 2026–2027, modern ATS parsers combine keyword matching with AI relevance scoring.</p>
+
+<div style="background:linear-gradient(135deg,#eff6ff,#eef2ff);border:1px solid #dbeafe;border-radius:16px;padding:20px;margin:24px 0;">
+  <p style="font-weight:800;font-size:16px;color:#1e3a8a;margin:0 0 12px;">4-Step ATS Screening Pipeline</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
+    <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#2563eb;">1. Parse</strong><br/><span style="font-size:12px;color:#57534e;">Clean single-column text</span></div>
+    <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#7c3aed;">2. Match</strong><br/><span style="font-size:12px;color:#57534e;">Job description skills</span></div>
+    <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#059669;">3. Rank</strong><br/><span style="font-size:12px;color:#57534e;">Impact &amp; metrics</span></div>
+    <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#d97706;">4. Shortlist</strong><br/><span style="font-size:12px;color:#57534e;">Recruiter review</span></div>
+  </div>
+</div>
+
+<h2>Do vs. Don&apos;t Formatting Checklist</h2>
+<div style="overflow-x:auto;margin:16px 0;">
+  <table style="width:100%;border-collapse:collapse;border:1px solid #e7e5e4;font-size:14px;">
+    <thead>
+      <tr style="background:#f5f5f4;">
+        <th style="border:1px solid #e7e5e4;padding:10px;text-align:left;">Do This</th>
+        <th style="border:1px solid #e7e5e4;padding:10px;text-align:left;">Avoid This</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td style="border:1px solid #e7e5e4;padding:10px;">Use standard headings: <strong>Summary, Skills, Experience, Education</strong></td><td style="border:1px solid #e7e5e4;padding:10px;">Creative labels like &ldquo;My Journey&rdquo; or text boxes</td></tr>
+      <tr><td style="border:1px solid #e7e5e4;padding:10px;">Start bullets with strong action verbs + numbers</td><td style="border:1px solid #e7e5e4;padding:10px;">Long paragraphs without outcomes</td></tr>
+      <tr><td style="border:1px solid #e7e5e4;padding:10px;">Save as clean text-selectable PDF</td><td style="border:1px solid #e7e5e4;padding:10px;">Scanned image PDFs or multi-column tables</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>Actionable Checklist Before Every Application</h2>
+<ol>
+  <li>Copy the target job description and highlight the top 8–10 required skills.</li>
+  <li>Include only skills you genuinely know in your <strong>Skills</strong> and <strong>Projects</strong> sections.</li>
+  <li>Run your PDF through <a href="/ats-check"><strong>DreamSync ATS Score Check</strong></a> to spot missing keywords instantly.</li>
+  <li>Polish weak lines with the <a href="/resume-builder"><strong>Easy Resume Builder</strong></a>.</li>
+</ol>
+
+<div style="background:#ecfdf5;border-left:4px solid #059669;border-radius:10px;padding:16px;margin:20px 0;">
+  <strong>Pro Tip:</strong> Even a 10-minute tailored resume update increases interview callbacks significantly compared to sending the same generic PDF everywhere.
+</div>
+`.trim(),
+};
+
+const THIRD_STARTER_POST: BlogPost = {
+  id: 'ds-90-day-roadmap-2027',
+  slug: '90-day-career-roadmap-freshers-2027',
+  title: '90-Day Career Roadmap for Freshers & Care-Experienced Youth',
+  excerpt: 'A realistic, zero-cost 12-week plan to go from feeling confused to job-ready with projects, portfolio, LinkedIn, and interview confidence.',
+  coverImage: '/DreamSynclogo.png',
+  videoUrl: '',
+  authorName: 'DreamSync Editorial',
+  tags: ['Roadmap', 'Freshers', '2027', 'Portfolio'],
+  seoTitle: '90-Day Career Roadmap for Freshers in 2027 | DreamSync',
+  seoDescription: 'Follow this practical 12-week step-by-step career plan built for Indian students, freshers, and care-experienced youth.',
+  status: 'published',
+  readMinutes: 4,
+  publishedAt: '2026-12-27T02:00:00.000Z',
+  createdAt: '2026-12-27T02:00:00.000Z',
+  updatedAt: '2026-12-27T02:00:00.000Z',
+  contentHtml: `
+<p>Starting from scratch does not require expensive coaching. With <strong>1–2 focused hours a day</strong> over 90 days, you can build real skills, a live portfolio, and apply with confidence for 2027 roles.</p>
+
+<div style="background:linear-gradient(135deg,#fff7ed,#eff6ff);border:1px solid #fed7aa;border-radius:16px;padding:20px;margin:24px 0;">
+  <p style="font-weight:800;font-size:16px;color:#9a3412;margin:0 0 12px;">Your 3-Phase 90-Day Sprint</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+    <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#2563eb;">Days 1–30 · Foundation</strong><br/><span style="font-size:12px;color:#57534e;">Pick 1 target role via Ikigai &amp; finish beginner free courses.</span></div>
+    <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#7c3aed;">Days 31–60 · Projects</strong><br/><span style="font-size:12px;color:#57534e;">Build 2 practical mini-projects you can explain clearly.</span></div>
+    <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#059669;">Days 61–90 · Apply</strong><br/><span style="font-size:12px;color:#57534e;">Launch portfolio, optimize LinkedIn, apply daily.</span></div>
+  </div>
+</div>
+
+<h2>Week-by-Week Essentials</h2>
+<ul>
+  <li><strong>Clarity First:</strong> Map your interests and market demand using the <a href="/ikigai"><strong>Ikigai Career Finder</strong></a>.</li>
+  <li><strong>Structured Learning:</strong> Generate a custom step-by-step plan in <a href="/roadmap"><strong>AI Career Roadmap</strong></a>.</li>
+  <li><strong>Proof of Work:</strong> Showcase your projects with a clean link from <a href="/portfolio"><strong>Auto Portfolio</strong></a>.</li>
+  <li><strong>Community Support:</strong> Join peer study groups and share progress in <a href="/community"><strong>DreamSync Community</strong></a>.</li>
+</ul>
+
+<div style="background:#eff6ff;border-left:4px solid #2563eb;border-radius:10px;padding:16px;margin:20px 0;">
+  <strong>Remember:</strong> Consistency beats intensity. One small completed task every day compounds faster than cramming once a month.
+</div>
+`.trim(),
+};
+
+let memoryPosts: BlogPost[] = [DEFAULT_STARTER_POST, SECOND_STARTER_POST, THIRD_STARTER_POST];
 
 export function slugify(input: string): string {
   return input
