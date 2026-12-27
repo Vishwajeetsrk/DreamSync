@@ -39,6 +39,7 @@ export interface NavVisibility {
   showBlog: boolean;
   showAbout: boolean;
   showCommunity: boolean;
+  showCommunityChat?: boolean;
   showContact: boolean;
   showTeam: boolean;
   showLegal: boolean;
@@ -95,6 +96,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     showBlog: true,
     showAbout: true,
     showCommunity: true,
+    showCommunityChat: true,
     showContact: true,
     showTeam: true,
     showLegal: true,

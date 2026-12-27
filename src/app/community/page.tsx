@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import type { CommunityGroup, JobOpportunity } from '@/lib/community-store';
+import CommunityChat from '@/components/CommunityChat';
 
 type Filter = 'All' | 'This Week' | 'Online' | 'In-Person' | 'Free';
 
@@ -141,6 +142,9 @@ export default function CommunityPage() {
           </div>
         )}
       </section>
+
+      {/* Live 24h Community Chat (Admin hide/unhide + Pin + Delete) */}
+      <CommunityChat />
 
       {/* Suggest a Group Banner */}
       <section className="rounded-3xl bg-stone-900 text-white p-8 md:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">

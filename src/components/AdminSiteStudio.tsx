@@ -60,6 +60,7 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
     { key: 'showBlog', label: 'Blog & Guides' },
     { key: 'showAbout', label: 'About Story' },
     { key: 'showCommunity', label: 'Community' },
+    { key: 'showCommunityChat', label: 'Community Chat (24h)' },
     { key: 'showContact', label: 'Contact Us' },
     { key: 'showTeam', label: 'Meet the Team' },
     { key: 'showLegal', label: 'Legal Links' },
