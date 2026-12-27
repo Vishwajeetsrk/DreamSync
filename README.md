@@ -24,13 +24,17 @@ Live URL: https://dreamssync.vercel.app
   - **Blog Studio** — Rich editor with tables, callouts, infographics, video embeds, split live preview, and Google SERP SEO preview
   - **Email Studio** — Editable branded templates (`Welcome`, `Quota Alert`, `Support`, `Broadcast`) powered by Resend with live HTML preview & test send
   - **Community & Jobs** — Full CRUD for WhatsApp/Telegram/Discord/Meetup groups and opportunities synced live to `/community`
-  - **Site & CMS** — Hide/unhide navigation & footer links, feature visibility & maintenance toggles, editable impact stats, social links, FAQs, About page copy/cards, and Core Team manager with laptop/mobile photo upload
+  - **Site & CMS** — Global hide/unhide toggles for navigation, footer, `/donate` (Support Us card & page & sitemap), and `Community Chat (24h)`, feature visibility & maintenance toggles, editable impact stats, social links, FAQs, About page copy/cards, and Core Team manager with laptop/mobile photo upload
+  - **Feedback & Reviews** — Approved community voices with user profile icons, bug/credit-request review queue, and admin publish control
   - **Fix Center** — Live diagnostics & AI 429/quota limit alerts ordered `CRITICAL → LOW`
   - **AI Skills** — Live enable/disable toggles, prompt editing, and credit cost controls
   - **Connectors** — Honest status reporting (`HEALTHY` / `CONFIGURED` / `CONNECTED` / `DISCONNECTED` / `NOT_CONFIGURED`)
   - **Audit Logs** — Immutable admin mutation history
-- **Blog & SEO** — Public `/blog`, `/blog/[slug]`, dynamic `/sitemap.xml`, `/robots.txt`, OpenGraph/Twitter preview images, JSON-LD `WebApplication` & `Article` schema, custom `404`, and DreamSync `icon.png` / `apple-icon.png`
-- **DPDP Legal Center** — `/legal` (with scroll-to-accept Terms dialog), `/privacy` (DPDP Act 2023/2025 + zero-GPS disclosure + consent-gated Firebase Analytics), `/terms`, `/refund-policy`, and Cookie Consent banner
+- **24-Hour Community Chat (`/community`)** — Auto-expiring peer chat (`expiresAt = createdAt + 24h`, Redis TTL `86400s`, automatic pruning on every read/write), animated `framer-motion` UI, emoji picker, colored reaction pills (`❤️`, `🔥`, `👏`, `😂`, `🚀`, `💡`), reply previews, profile avatars, and admin controls (**Pin/Unpin**, **Delete**, **Clear All**, **Hide/Unhide**). Includes strict client + server moderation ([src/lib/community-moderation.ts](src/lib/community-moderation.ts)) blocking profanity, mobile/phone numbers, emails, UPI IDs, Aadhaar/PAN/IFSC/bank details, OTPs/passwords/API keys, and legal/confidential content.
+- **Global Media Compression & Uploads** — Shared client-side compressor ([src/lib/media-compress.ts](src/lib/media-compress.ts)) using high-quality WebP (with JPEG fallback) that accepts raw phone/camera photos up to **15 MB** and compresses them automatically (`avatar: 512px`, `team: 640px`, `portfolio: 1024px`, `hd: 1600px`). PDF resumes support up to **10 MB** direct to Firebase Storage (**3 MB** safe base64 fallback for serverless endpoints).
+- **Profile & Account Settings (`/profile`)** — Authenticated Firestore + `/api/profile` fallback sync, synced `updateProfile` (`displayName`/`photoURL`), compressed avatar uploads, PDF resume management, password update with optional re-authentication (`autoComplete` compliant), persisted language/timezone preferences, and safe account deletion (deletes Auth user before wiping profile doc).
+- **Blog & SEO** — Public `/blog`, `/blog/[slug]`, dynamic `/sitemap.xml` (respects hidden `/donate`), `/robots.txt`, OpenGraph/Twitter preview images, JSON-LD `WebApplication` & `Article` schema, custom `404`, and DreamSync `icon.png` / `apple-icon.png`
+- **DPDP Legal Center** — `/legal` (with scroll-to-accept Terms dialog, Community Chat 24-hour & zero-PII rules, and media compression disclosure), `/privacy` (DPDP Act 2023/2025 + zero-GPS disclosure + consent-gated Firebase Analytics), `/terms`, `/refund-policy`, and Cookie Consent banner
 - **Mobile & Responsive UX** — Tuned down to compact `360px–420px` Android screens (e.g., Realme 12x 5G) with animated `BottomNavBar`, live on-page spotlight `OnboardingTour`, and `NetworkStatusBanner` for offline/reconnect detection
 
 ## AI Multi-Provider Gateway
@@ -67,7 +71,9 @@ Set in `.env.local` (local, never commit) and **Vercel → Settings → Environm
 ## Security Highlights
 - Ownership & RBAC enforced server-side (`requireAuth`, `requireAdmin`)
 - Strict `escapeHtml`, `sanitizeUrl`, and `getSafeRedirectPath` protections
-- PDF/DOCX/DOC magic-byte upload validation + 5 MB limits
+- PDF/DOCX/DOC magic-byte upload validation + 10 MB Storage / 3 MB fallback / 5 MB parse limits + 15 MB auto-compressed image inputs
+- Server-side Community Chat moderation (blocks profanity, phone numbers, emails, UPI, Aadhaar/PAN/IFSC, OTPs/API keys, and legal/confidential content) + 24-hour auto-expiry
+- Global live admin visibility controls synced across Navbar, Footer, Profile, Donate page, Community Chat, and `sitemap.xml`
 - HMAC-SHA256 OAuth CSRF state signing/verification
 - Atomic AI Credit Ledger (`Reserve → Execute → Settle / Release`)
 - Security headers + `Cross-Origin-Opener-Policy: same-origin-allow-popups` + `/__/auth/:path*` same-origin Firebase proxy rewrite
