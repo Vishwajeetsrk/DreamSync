@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, Brain, Briefcase, CheckCircle, FileText, HeartHandshake, Link2, Sparkles, LayoutDashboard, Zap, HelpCircle, Map, AlertCircle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import OnboardingTour from '@/components/OnboardingTour';
 import UserCreditsFeedback from '@/components/UserCreditsFeedback';
 
@@ -24,6 +24,29 @@ const tools = [
 export default function Dashboard() {
   const { user, userData, loading } = useAuth();
   const router = useRouter();
+  const [aiUsedCount, setAiUsedCount] = useState<number>(0);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    (async () => {
+      try {
+        const headers: HeadersInit =
+          typeof user.getIdToken === 'function' ? { Authorization: `Bearer ${await user.getIdToken()}` } : {};
+        const res = await fetch('/api/usage', { headers });
+        if (res.ok && active) {
+          const data = await res.json();
+          const used = Number(data?.credits?.usedThisMonth || 0);
+          setAiUsedCount(used);
+        }
+      } catch {
+        // non-fatal
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -44,14 +67,43 @@ export default function Dashboard() {
 
   const userName = userData?.name?.split(' ')[0] || user.email?.split('@')[0] || "Dreamer";
 
-  const profileScore = (() => {
-    let score = 20; // Base score for registration
-    if (userData?.name || user?.displayName) score += 25;
-    if (userData?.avatar_url || user?.photoURL) score += 20;
-    if (userData?.email || user?.email) score += 20;
-    if (userData?.provider || user?.uid) score += 15;
-    return score;
+  // Real, honest Profile & Career Readiness Score (0–100)
+  const scoreBreakdown = (() => {
+    const items: Array<{ label: string; earned: number; max: number; href: string }> = [];
+    const hasName = Boolean((userData?.name || user?.displayName || '').trim());
+    const hasEmail = Boolean((userData?.email || user?.email || '').trim());
+    const hasAvatar = Boolean(userData?.avatar_url || user?.photoURL);
+    const bioLen = (userData?.bio || '').trim().length;
+    const rawSkills = Array.isArray(userData?.skills)
+      ? userData.skills
+      : String(userData?.skills || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+    const hasLinkedin = Boolean((userData?.linkedin || '').trim());
+    const hasGithub = Boolean((userData?.github || '').trim());
+    const hasResume = Boolean((userData?.resume_url || '').trim());
+
+    items.push({ label: 'Identity & photo', earned: (hasName ? 5 : 0) + (hasEmail ? 5 : 0) + (hasAvatar ? 5 : 0), max: 15, href: '/profile' });
+    items.push({ label: 'Professional bio', earned: bioLen >= 30 ? 15 : bioLen > 0 ? 5 : 0, max: 15, href: '/profile' });
+    items.push({ label: 'Key skills (3+)', earned: rawSkills.length >= 3 ? 15 : rawSkills.length > 0 ? 7 : 0, max: 15, href: '/profile' });
+    items.push({ label: 'LinkedIn & GitHub', earned: (hasLinkedin ? 8 : 0) + (hasGithub ? 7 : 0), max: 15, href: '/profile' });
+    items.push({ label: 'Resume PDF uploaded', earned: hasResume ? 20 : 0, max: 20, href: '/profile' });
+    items.push({
+      label: 'AI tools & chats',
+      earned: aiUsedCount >= 5 ? 20 : aiUsedCount >= 2 ? 12 : aiUsedCount >= 1 ? 6 : 0,
+      max: 20,
+      href: '/ikigai',
+    });
+
+    const total = items.reduce((sum, i) => sum + i.earned, 0);
+    const nextStep = items.find((i) => i.earned < i.max) || null;
+    const tier =
+      total >= 85 ? 'Job-Ready' : total >= 60 ? 'Strong' : total >= 35 ? 'Growing' : 'Getting Started';
+    return { total, items, nextStep, tier };
   })();
+
+  const profileScore = scoreBreakdown.total;
 
   return (
     <div className="min-h-screen bg-stone-50/50 pt-24 sm:pt-32 md:pt-40 pb-24 px-3 sm:px-6 md:px-12 selection:bg-blue-100">
@@ -83,24 +135,57 @@ export default function Dashboard() {
             </div>
           </div>
           
-          <div className="flex bg-white p-2 rounded-[2rem] border border-stone-100 shadow-sm no-print">
-             <div className="px-6 py-3 bg-stone-50 rounded-[1.5rem] border border-stone-100 text-center">
-                <p className="text-[10px] font-bold text-stone-300 uppercase tracking-widest">Profile Score</p>
-                <p className="text-xl font-extrabold text-stone-800">{profileScore}%</p>
-             </div>
-             <div className="px-8 py-3 flex flex-col justify-center">
-                {profileScore < 85 ? (
-                  <div className="flex items-center gap-2 text-xs font-bold text-amber-600">
-                    <AlertCircle className="w-4 h-4" /> Complete Profile
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-600">
-                    <CheckCircle className="w-4 h-4" /> Profile Complete
-                  </div>
-                )}
-                <p className="text-[10px] font-medium text-stone-400 mt-1 uppercase tracking-tight italic">Based on account fields</p>
-             </div>
-          </div>
+          <Link
+            href={scoreBreakdown.nextStep?.href || '/profile'}
+            className="group flex items-center bg-white p-2 rounded-[2rem] border border-stone-100 hover:border-blue-200 shadow-sm hover:shadow-md transition no-print max-w-full"
+          >
+            <div className="px-5 py-3 bg-stone-50 rounded-[1.5rem] border border-stone-100 text-center min-w-[96px]">
+              <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Real Score</p>
+              <p
+                className={`text-2xl font-extrabold ${
+                  profileScore >= 85
+                    ? 'text-emerald-600'
+                    : profileScore >= 60
+                      ? 'text-blue-600'
+                      : profileScore >= 35
+                        ? 'text-amber-600'
+                        : 'text-rose-600'
+                }`}
+              >
+                {profileScore}%
+              </p>
+            </div>
+            <div className="px-5 sm:px-7 py-2 flex flex-col justify-center space-y-1 min-w-0">
+              {profileScore < 85 ? (
+                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600">
+                  <AlertCircle className="w-4 h-4 shrink-0" /> {scoreBreakdown.tier}
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600">
+                  <CheckCircle className="w-4 h-4 shrink-0" /> {scoreBreakdown.tier}
+                </div>
+              )}
+              <div className="w-36 sm:w-44 h-1.5 rounded-full bg-stone-100 overflow-hidden">
+                <div
+                  style={{ width: `${profileScore}%` }}
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    profileScore >= 85
+                      ? 'bg-emerald-500'
+                      : profileScore >= 60
+                        ? 'bg-blue-600'
+                        : profileScore >= 35
+                          ? 'bg-amber-500'
+                          : 'bg-rose-500'
+                  }`}
+                />
+              </div>
+              <p className="text-[10px] font-semibold text-stone-400 truncate">
+                {scoreBreakdown.nextStep
+                  ? `Next: ${scoreBreakdown.nextStep.label} →`
+                  : 'Profile, resume & AI activity complete'}
+              </p>
+            </div>
+          </Link>
         </div>
 
         {/* User AI Credits & Feedback / Bug / Credit Requests */}
