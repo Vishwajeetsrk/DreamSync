@@ -22,13 +22,15 @@ import {
   Plug,
   Sparkles,
   BookOpen,
+  Mail,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import AdminBlogStudio from '@/components/AdminBlogStudio';
+import AdminEmailStudio from '@/components/AdminEmailStudio';
 import { signIn as nextAuthSignIn } from 'next-auth/react';
 
-type Tab = 'overview' | 'users' | 'blog' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
+type Tab = 'overview' | 'users' | 'blog' | 'email' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
 
 interface HealthPayload {
   checkedAt: string;
@@ -363,6 +365,7 @@ export default function AdminCommandCenterPage() {
     { id: 'overview', label: 'Overview', icon: Sliders },
     { id: 'users', label: 'Users & Roles', icon: Users },
     { id: 'blog', label: 'Blog Studio', icon: BookOpen },
+    { id: 'email', label: 'Email Studio', icon: Mail },
     { id: 'health', label: 'Fix Center', icon: Activity },
     { id: 'skills', label: 'AI Skills', icon: Sparkles },
     { id: 'connectors', label: 'Connectors', icon: Plug },
@@ -658,6 +661,15 @@ export default function AdminCommandCenterPage() {
       {/* BLOG STUDIO */}
       {tab === 'blog' && (
         <AdminBlogStudio getAuthHeaders={() => getAuthHeaders(false)} onNotify={showToast} />
+      )}
+
+      {/* EMAIL STUDIO */}
+      {tab === 'email' && (
+        <AdminEmailStudio
+          getAuthHeaders={() => getAuthHeaders(false)}
+          adminEmail={user?.email || ''}
+          onNotify={showToast}
+        />
       )}
 
       {/* FIX CENTER */}
