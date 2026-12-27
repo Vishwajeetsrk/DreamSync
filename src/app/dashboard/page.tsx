@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import OnboardingTour from '@/components/OnboardingTour';
+import UserCreditsFeedback from '@/components/UserCreditsFeedback';
 
 const tools = [
   { name: 'Best Career Finder', href: '/ikigai', icon: Brain, color: 'bg-rose-50 text-rose-600', border: 'border-rose-100', desc: 'Find the heart of your career. Discover what you love and what pays well with AI coaching.' },
@@ -101,6 +102,9 @@ export default function Dashboard() {
              </div>
           </div>
         </div>
+
+        {/* User AI Credits & Feedback / Bug / Credit Requests */}
+        <UserCreditsFeedback />
 
         {/* Tools Section */}
         <section className="space-y-10">

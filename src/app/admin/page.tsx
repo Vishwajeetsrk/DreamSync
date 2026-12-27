@@ -30,9 +30,10 @@ import AdminBlogStudio from '@/components/AdminBlogStudio';
 import AdminEmailStudio from '@/components/AdminEmailStudio';
 import AdminCommunityStudio from '@/components/AdminCommunityStudio';
 import AdminSiteStudio from '@/components/AdminSiteStudio';
+import AdminFeedbackStudio from '@/components/AdminFeedbackStudio';
 import { signIn as nextAuthSignIn } from 'next-auth/react';
 
-type Tab = 'overview' | 'users' | 'blog' | 'email' | 'community' | 'site' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
+type Tab = 'overview' | 'users' | 'feedback' | 'blog' | 'email' | 'community' | 'site' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
 
 interface HealthPayload {
   checkedAt: string;
@@ -367,6 +368,7 @@ export default function AdminCommandCenterPage() {
   const tabs: Array<{ id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'overview', label: 'Overview', icon: Sliders },
     { id: 'users', label: 'Users & Roles', icon: Users },
+    { id: 'feedback', label: 'Feedback', icon: FileText },
     { id: 'blog', label: 'Blog Studio', icon: BookOpen },
     { id: 'email', label: 'Email Studio', icon: Mail },
     { id: 'community', label: 'Community & Jobs', icon: Plug },
@@ -685,6 +687,11 @@ export default function AdminCommandCenterPage() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* FEEDBACK, BUGS & CREDIT REQUESTS */}
+      {tab === 'feedback' && (
+        <AdminFeedbackStudio getAuthHeaders={() => getAuthHeaders(false)} onNotify={showToast} />
       )}
 
       {/* BLOG STUDIO */}
