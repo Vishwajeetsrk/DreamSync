@@ -8,6 +8,7 @@ const CreateSchema = z.object({
   category: z.enum(['feedback', 'bug', 'credit_request']).default('feedback'),
   title: z.string().min(3, 'Subject is too short').max(120),
   message: z.string().min(5, 'Message is too short').max(1500),
+  userAvatar: z.string().max(500).optional().nullable(),
 });
 
 const PatchSchema = z.object({
@@ -43,6 +44,7 @@ export async function POST(req: NextRequest) {
     userId: auth.caller.uid,
     userEmail: auth.caller.email,
     userName: auth.caller.name || auth.caller.email?.split('@')[0] || 'DreamSync Member',
+    userAvatar: parsed.data.userAvatar || null,
     category: parsed.data.category,
     title: parsed.data.title,
     message: parsed.data.message,

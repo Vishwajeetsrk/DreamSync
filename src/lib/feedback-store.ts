@@ -6,6 +6,7 @@ export interface FeedbackEntry {
   userId: string;
   userEmail: string | null;
   userName: string;
+  userAvatar?: string | null;
   category: 'feedback' | 'bug' | 'credit_request';
   title: string;
   message: string;

@@ -14,6 +14,7 @@ interface CreditInfo {
 interface PublicFeedback {
   id: string;
   userName: string;
+  userAvatar?: string | null;
   title: string;
   message: string;
   createdAt: string;
@@ -73,7 +74,12 @@ export default function UserCreditsFeedback() {
       const res = await fetch('/api/feedback', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ category, title, message }),
+        body: JSON.stringify({
+          category,
+          title,
+          message,
+          userAvatar: user.photoURL || null,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -153,10 +159,25 @@ export default function UserCreditsFeedback() {
           <h3 className="text-xs font-extrabold uppercase tracking-[0.25em] text-stone-400">Community Voices</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {reviews.map((r) => (
-              <div key={r.id} className="rounded-2xl border border-[var(--border)] bg-white p-5 space-y-2">
-                <p className="font-bold text-sm text-stone-900">{r.title}</p>
+              <div key={r.id} className="rounded-2xl border border-[var(--border)] bg-white p-5 space-y-3">
+                <div className="flex items-center gap-3">
+                  {r.userAvatar ? (
+                    <img
+                      src={r.userAvatar}
+                      alt={r.userName}
+                      className="h-9 w-9 rounded-full object-cover border border-stone-200 shrink-0"
+                    />
+                  ) : (
+                    <div className="h-9 w-9 rounded-full bg-blue-50 text-blue-700 font-extrabold text-xs flex items-center justify-center shrink-0">
+                      {(r.userName || 'D').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm text-stone-900 truncate">{r.userName}</p>
+                    <p className="text-[11px] font-semibold text-stone-400 truncate">{r.title}</p>
+                  </div>
+                </div>
                 <p className="text-xs text-stone-600 leading-relaxed">&ldquo;{r.message}&rdquo;</p>
-                <p className="text-[11px] font-semibold text-blue-600">— {r.userName}</p>
               </div>
             ))}
           </div>
