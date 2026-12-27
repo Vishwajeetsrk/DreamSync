@@ -10,6 +10,7 @@ import { motion } from 'framer-motion';
 import { doc, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { signIn as nextAuthSignIn } from 'next-auth/react';
+import { useAuth } from '@/context/AuthContext';
 import {
   completeRedirectSignIn,
   formatAuthError,
@@ -18,6 +19,7 @@ import {
 } from '@/lib/social-auth';
 
 export default function Signup() {
+  const { user: activeUser, loading: authLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -26,6 +28,13 @@ export default function Signup() {
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+
+  // If already authenticated (e.g., returning from OAuth redirect), go straight to dashboard
+  useEffect(() => {
+    if (!authLoading && activeUser) {
+      router.replace('/dashboard');
+    }
+  }, [authLoading, activeUser, router]);
 
   // Complete Firebase OAuth redirect sign-in if returning from Google/GitHub redirect
   useEffect(() => {
