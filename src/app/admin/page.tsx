@@ -137,9 +137,9 @@ export default function AdminCommandCenterPage() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  const getAuthHeaders = useCallback(async (): Promise<HeadersInit> => {
+  const getAuthHeaders = useCallback(async (forceRefresh = false): Promise<HeadersInit> => {
     if (user && typeof user.getIdToken === 'function') {
-      const token = await user.getIdToken();
+      const token = await user.getIdToken(forceRefresh);
       return { Authorization: `Bearer ${token}` };
     }
     return {};
@@ -149,16 +149,29 @@ export default function AdminCommandCenterPage() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const headers = await getAuthHeaders();
-      const [hRes, sRes, aRes, uRes] = await Promise.all([
+      let headers = await getAuthHeaders(false);
+      let [hRes, sRes, aRes, uRes] = await Promise.all([
         fetch('/api/admin/health', { headers }),
         fetch('/api/skills', { headers }),
         fetch('/api/admin/audit', { headers }),
         fetch(`/api/admin/users${userSearch ? `?q=${encodeURIComponent(userSearch)}` : ''}`, { headers }),
       ]);
 
+      // Retry once with a fresh Firebase ID token if a cached token returned 401
+      if (hRes.status === 401 && user && typeof user.getIdToken === 'function') {
+        headers = await getAuthHeaders(true);
+        [hRes, sRes, aRes, uRes] = await Promise.all([
+          fetch('/api/admin/health', { headers }),
+          fetch('/api/skills', { headers }),
+          fetch('/api/admin/audit', { headers }),
+          fetch(`/api/admin/users${userSearch ? `?q=${encodeURIComponent(userSearch)}` : ''}`, { headers }),
+        ]);
+      }
+
       if (hRes.status === 401 || hRes.status === 403) {
-        setErrorMsg('Administrator access required. Sign in with an authorized admin account (or set ADMIN_EMAILS in Vercel).');
+        const errBody = await hRes.json().catch(() => ({}));
+        const reason = errBody?.message || errBody?.error || `HTTP ${hRes.status}`;
+        setErrorMsg(`Administrator access denied (${hRes.status}): ${reason}`);
         return;
       }
 

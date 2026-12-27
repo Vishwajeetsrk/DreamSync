@@ -176,12 +176,12 @@ export async function verifyRequestCaller(req: NextRequest): Promise<VerifiedCal
             role,
             provider: 'firebase',
           };
-        } catch {
-          return null;
+        } catch (err) {
+          console.warn('[AuthUtils] Admin SDK token verify failed, trying public RS256:', err instanceof Error ? err.message : err);
         }
       }
 
-      // Fallback cryptographic RS256 verification when Firebase Admin private key isn't set yet
+      // Fallback cryptographic RS256 verification when Firebase Admin isn't configured or fails
       const verified = await verifyFirebaseJwtPublic(token);
       if (verified) {
         const role = await resolveUserRoleFromDB(verified.uid, verified.email);
