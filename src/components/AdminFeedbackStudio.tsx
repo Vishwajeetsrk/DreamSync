@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { CheckCircle2, Globe, Trash2, MessageSquare } from 'lucide-react';
+import { CheckCircle2, Globe, Trash2, MessageSquare, Star, X } from 'lucide-react';
 import type { FeedbackEntry } from '@/lib/feedback-store';
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 
 export default function AdminFeedbackStudio({ getAuthHeaders, onNotify }: Props) {
   const [items, setItems] = useState<FeedbackEntry[]>([]);
+  const [previewImg, setPreviewImg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const headers = await getAuthHeaders();
@@ -84,6 +85,26 @@ export default function AdminFeedbackStudio({ getAuthHeaders, onNotify }: Props)
                 </button>
               </div>
               <p className="text-sm text-stone-600 leading-relaxed">{item.message}</p>
+              {typeof item.rating === 'number' && item.rating >= 1 && (
+                <div className="flex items-center gap-0.5" aria-label={`${item.rating} stars`}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Star
+                      key={n}
+                      className={`h-3.5 w-3.5 ${n <= (item.rating || 0) ? 'fill-amber-400 text-amber-400' : 'text-stone-200'}`}
+                    />
+                  ))}
+                  <span className="ml-1 text-[11px] font-bold text-amber-700">{item.rating}/5</span>
+                </div>
+              )}
+              {item.screenshotUrl && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewImg(item.screenshotUrl || null)}
+                  className="block w-full rounded-xl border border-stone-200 overflow-hidden bg-stone-50 hover:border-blue-400 transition"
+                >
+                  <img src={item.screenshotUrl} alt="Attached screenshot" className="w-full max-h-44 object-contain" />
+                </button>
+              )}
               <div className="flex flex-wrap gap-2 pt-1">
                 {item.status !== 'published' && (
                   <button
@@ -104,6 +125,28 @@ export default function AdminFeedbackStudio({ getAuthHeaders, onNotify }: Props)
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {previewImg && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          onClick={() => setPreviewImg(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewImg(null)}
+            aria-label="Close preview"
+            className="absolute top-4 right-4 rounded-full bg-white/90 p-2 text-stone-800 hover:bg-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={previewImg}
+            alt="Full screenshot"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[88vh] rounded-2xl shadow-2xl object-contain bg-white"
+          />
         </div>
       )}
     </section>

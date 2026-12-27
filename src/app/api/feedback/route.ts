@@ -9,6 +9,16 @@ const CreateSchema = z.object({
   title: z.string().min(3, 'Subject is too short').max(120),
   message: z.string().min(5, 'Message is too short').max(1500),
   userAvatar: z.string().max(500).optional().nullable(),
+  rating: z.number().int().min(1).max(5).optional().nullable(),
+  screenshotUrl: z
+    .string()
+    .max(750_000)
+    .refine(
+      (v) => v === '' || v.startsWith('https://') || v.startsWith('http://') || v.startsWith('data:image/'),
+      'Screenshot must be a valid image URL or compressed image data'
+    )
+    .optional()
+    .nullable(),
 });
 
 const PatchSchema = z.object({
@@ -48,6 +58,8 @@ export async function POST(req: NextRequest) {
     category: parsed.data.category,
     title: parsed.data.title,
     message: parsed.data.message,
+    rating: parsed.data.rating ?? null,
+    screenshotUrl: parsed.data.screenshotUrl || null,
   });
 
   return NextResponse.json({ entry }, { status: 201 });

@@ -10,6 +10,8 @@ export interface FeedbackEntry {
   category: 'feedback' | 'bug' | 'credit_request';
   title: string;
   message: string;
+  rating?: number | null;
+  screenshotUrl?: string | null;
   status: 'open' | 'resolved' | 'published';
   createdAt: string;
   updatedAt: string;
