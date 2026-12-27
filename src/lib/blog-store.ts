@@ -22,7 +22,61 @@ export interface BlogPost {
 }
 
 const BLOG_REDIS_KEY = 'ds:blog:posts';
-let memoryPosts: BlogPost[] = [];
+
+const DEFAULT_STARTER_POST: BlogPost = {
+  id: 'ds-starter-guide-2026',
+  slug: 'how-to-build-your-career-step-by-step-with-dreamsync',
+  title: 'How to Build Your Career Step by Step with DreamSync',
+  excerpt:
+    'A practical starter guide for students and job seekers on choosing a clear direction, building an ATS-friendly resume, creating a portfolio, and protecting your wellbeing.',
+  coverImage: 'https://dreamssync.vercel.app/DreamSynclogo.png',
+  videoUrl: '',
+  authorName: 'DreamSync Team',
+  tags: ['Career Guide', 'Resume', 'ATS', 'Students'],
+  seoTitle: 'How to Build Your Career Step by Step | DreamSync Guide',
+  seoDescription:
+    'Learn how to choose your career direction with Ikigai, generate a 90-day roadmap, pass ATS resume checks, and build a portfolio with DreamSync.',
+  status: 'published',
+  readMinutes: 4,
+  publishedAt: '2026-12-27T00:00:00.000Z',
+  createdAt: '2026-12-27T00:00:00.000Z',
+  updatedAt: '2026-12-27T00:00:00.000Z',
+  contentHtml: `
+<p>Building a career can feel overwhelming when you do not know where to start. <strong>DreamSync</strong> brings your essential career tools into one calm, free, privacy-first workspace designed for Indian students and youth.</p>
+
+<h2>Step 1: Find Clear Direction with Ikigai</h2>
+<p>Before applying to dozens of random jobs, spend 10 minutes mapping what you enjoy, what you are good at, what the market needs, and your income goals using the <strong>Best Career Finder (Ikigai)</strong>.</p>
+
+<h2>Step 2: Turn Your Goal into a 90-Day Roadmap</h2>
+<p>Once you pick a target role, open the <strong>AI Career Roadmap</strong> tool to break your journey into clear weekly phases:</p>
+<ul>
+  <li><strong>Foundation:</strong> Core concepts and free beginner tutorials.</li>
+  <li><strong>Hands-on Skills:</strong> Practical tools used by hiring teams.</li>
+  <li><strong>Portfolio Projects:</strong> Real work you can link and explain in interviews.</li>
+  <li><strong>Job Readiness:</strong> Interview prep, networking, and targeted applications.</li>
+</ul>
+
+<h2>Step 3: Build an ATS-Friendly Resume</h2>
+<p>Many applications are filtered by automated Applicant Tracking Systems (ATS) before a recruiter ever reads them. Use the <strong>Resume Builder</strong> and <strong>Resume Score Check</strong> to:</p>
+<ul>
+  <li>Keep layout clean with clear section headings and readable fonts.</li>
+  <li>Start bullet points with strong action verbs and measurable outcomes.</li>
+  <li>Match relevant keywords from the target job description honestly.</li>
+</ul>
+
+<h2>Step 4: Stand Out with LinkedIn &amp; a Portfolio</h2>
+<p>Use the <strong>LinkedIn Helper</strong> to sharpen your headline and About section, then generate a clean mobile-friendly website using <strong>Auto Portfolio</strong> to showcase your projects in one link.</p>
+
+<h2>Step 5: Protect Your Mental Wellbeing</h2>
+<p>Job hunting takes patience. Whenever stress or self-doubt builds up, talk privately with <strong>Serenity</strong> (Mental Health AI). Your private conversations are never cached in shared AI storage.</p>
+
+<blockquote>
+  <strong>Tip:</strong> Progress beats perfection. Pick one small step today — update one resume bullet, finish one lesson, or ask the AI Career Agent a single question.
+</blockquote>
+`.trim(),
+};
+
+let memoryPosts: BlogPost[] = [DEFAULT_STARTER_POST];
 
 export function slugify(input: string): string {
   return input
@@ -115,7 +169,7 @@ export async function listBlogPosts(includeDrafts: boolean = false): Promise<Blo
       let query = supabaseAdmin.from('blog_posts').select('*').order('updated_at', { ascending: false });
       if (!includeDrafts) query = query.eq('status', 'published');
       const { data, error } = await query;
-      if (!error && Array.isArray(data)) {
+      if (!error && Array.isArray(data) && data.length > 0) {
         return data.map((r) => rowToPost(r as Record<string, unknown>));
       }
     }
@@ -123,8 +177,9 @@ export async function listBlogPosts(includeDrafts: boolean = false): Promise<Blo
     // Table not created yet; fallback below
   }
 
-  const stored = (await safeRedisGet<BlogPost[]>(BLOG_REDIS_KEY)) || memoryPosts;
-  return includeDrafts ? stored : stored.filter((p) => p.status === 'published');
+  const stored = await safeRedisGet<BlogPost[]>(BLOG_REDIS_KEY);
+  const source = stored && stored.length > 0 ? stored : memoryPosts;
+  return includeDrafts ? source : source.filter((p) => p.status === 'published');
 }
 
 export async function getBlogPostBySlug(slug: string, includeDrafts: boolean = false): Promise<BlogPost | null> {
