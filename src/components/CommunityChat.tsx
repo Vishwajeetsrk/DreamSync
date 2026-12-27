@@ -19,6 +19,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { auth } from '@/lib/firebase';
 import type { ChatMessage } from '@/lib/community-chat-store';
+import { moderateCommunityMessage } from '@/lib/community-moderation';
 
 const REACTION_OPTIONS = [
   { emoji: '❤️', label: 'Love', activeClass: 'bg-rose-50 border-rose-200 text-rose-600' },
@@ -118,6 +119,13 @@ export default function CommunityChat() {
     if (e) e.preventDefault();
     const trimmed = text.trim();
     if (!trimmed || !user || sending) return;
+
+    const moderation = moderateCommunityMessage(trimmed);
+    if (!moderation.allowed) {
+      setError(moderation.reason || 'Message blocked by community safety rules.');
+      return;
+    }
+
     setSending(true);
     setError(null);
     try {
@@ -562,6 +570,9 @@ export default function CommunityChat() {
             </Link>
           </div>
         )}
+        <p className="text-[11px] text-stone-400">
+          Community guidelines: Be respectful. Do not share mobile numbers, emails, Aadhaar/PAN/UPI, passwords, bad words, or legal/confidential documents. Messages auto-delete after 24 hours.
+        </p>
       </div>
     </section>
   );

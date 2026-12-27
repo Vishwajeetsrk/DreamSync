@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShieldCheck, FileText, RefreshCcw, ArrowRight, Scale } from 'lucide-react';
+import { ShieldCheck, FileText, RefreshCcw, ArrowRight, Scale, MessageSquareWarning, Image as ImageIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import TermsConditionsDialog from '@/components/ui/terms-conditions-dialog';
 
@@ -40,6 +40,7 @@ export default function LegalCenterPage() {
         <p className="text-stone-500 text-base">
           DreamSync follows India&apos;s Digital Personal Data Protection (DPDP) Act 2023 and 2025 Rules. Manage your privacy rights and review our policies below.
         </p>
+        <p className="text-xs font-semibold text-stone-400">Last updated: December 2026</p>
       </header>
 
       <div className="grid gap-4">
@@ -71,6 +72,40 @@ export default function LegalCenterPage() {
             <p className="text-sm text-stone-500">Review our full DPDP Act 2023/2025 compliant terms in a scroll-to-accept dialog.</p>
           </div>
           <TermsConditionsDialog />
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-amber-50 p-2.5 text-amber-600 shrink-0">
+            <MessageSquareWarning className="h-5 w-5" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-bold text-lg">Community Chat Guidelines &amp; 24-Hour Retention</h2>
+            <p className="text-sm text-stone-600">
+              DreamSync Community Chat is a respectful, temporary space for career learning and peer encouragement. All messages are <strong>automatically deleted after 24 hours</strong> to minimize stored personal data and reduce storage usage.
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5 text-sm text-stone-600">
+              <li><strong>No Personal Information (PII):</strong> Do not post mobile/phone numbers, email addresses, home addresses, Aadhaar, PAN, IFSC, UPI IDs, bank/card numbers, OTPs, passwords, or API keys.</li>
+              <li><strong>No Bad Words or Harassment:</strong> Profanity, slurs, bullying, threats, or abusive language in any language are strictly blocked.</li>
+              <li><strong>No Legal or Confidential Material:</strong> Do not share legal notices, court case details, FIR copies, affidavits, NDAs, private contracts, or confidential employer documents. DreamSync is not a law firm and does not provide legal advice.</li>
+              <li><strong>Active Moderation:</strong> Automated server-side filters block prohibited content before posting. Administrators may pin, delete, clear, or hide Community Chat at any time to protect members.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-3">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600 shrink-0">
+            <ImageIcon className="h-5 w-5" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="font-bold text-lg">Uploads, Media Compression &amp; Safety</h2>
+            <p className="text-sm text-stone-600">
+              Images uploaded for profiles, portfolios, or team pages are automatically compressed directly in your browser (WebP/JPEG) to preserve visual quality while reducing bandwidth and storage. PDF resumes are validated for file type and size before processing.
+            </p>
+          </div>
         </div>
       </section>
 

@@ -12,6 +12,7 @@ import {
 import { requireAuth, verifyRequestCallerDetailed } from '@/lib/auth-utils';
 import { getSiteConfig } from '@/lib/site-config';
 import { logAdminAudit } from '@/lib/admin-audit';
+import { moderateCommunityMessage } from '@/lib/community-moderation';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,6 +87,14 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || 'Invalid message' },
+        { status: 400 }
+      );
+    }
+
+    const moderation = moderateCommunityMessage(parsed.data.text);
+    if (!moderation.allowed) {
+      return NextResponse.json(
+        { error: moderation.reason || 'Message blocked by community safety rules.', category: moderation.category },
         { status: 400 }
       );
     }
