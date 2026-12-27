@@ -112,6 +112,12 @@ async function verifyFirebaseJwtPublic(token: string): Promise<{ uid: string; em
  * Never trusts client-supplied role strings.
  */
 export async function resolveUserRoleFromDB(uid: string, email: string | null): Promise<UserRole> {
+  // 0. Server-only env allowlist (never client-controlled) guarantees super_admin bootstrap
+  // even when a user's existing DB row still has default role='user'.
+  if (email && ADMIN_EMAILS_ENV().includes(email.toLowerCase())) {
+    return 'super_admin';
+  }
+
   // 1. Check Supabase profiles via service-role client
   try {
     const supabaseAdmin = getSupabaseAdmin();
@@ -140,11 +146,6 @@ export async function resolveUserRoleFromDB(uid: string, email: string | null): 
     }
   } catch {
     // Firestore unavailable
-  }
-
-  // 3. Explicit server env allowlist for bootstrapping super_admin
-  if (email && ADMIN_EMAILS_ENV().includes(email.toLowerCase())) {
-    return 'super_admin';
   }
 
   return 'user';
