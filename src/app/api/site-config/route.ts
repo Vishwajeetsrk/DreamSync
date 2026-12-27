@@ -1,0 +1,74 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSiteConfig, saveSiteConfig } from '@/lib/site-config';
+import { requireAdmin } from '@/lib/auth-utils';
+import { logAdminAudit } from '@/lib/admin-audit';
+
+const SiteConfigSchema = z.object({
+  stats: z.object({
+    supportLocations: z.string().max(30),
+    happyStudents: z.string().max(30),
+    resumesCreated: z.string().max(30),
+    activeMembers: z.string().max(30),
+    weeklyActivities: z.string().max(30),
+    successfulPlacements: z.string().max(30),
+  }),
+  navVisibility: z.object({
+    showSupport: z.boolean(),
+    showBlog: z.boolean(),
+    showAbout: z.boolean(),
+    showCommunity: z.boolean(),
+    showContact: z.boolean(),
+    showTeam: z.boolean(),
+    showLegal: z.boolean(),
+  }),
+  socialLinks: z.object({
+    email: z.string().email().max(160),
+    whatsappChannel: z.string().max(300),
+    linkedin: z.string().max(300),
+    instagram: z.string().max(300),
+    facebook: z.string().max(300),
+    twitter: z.string().max(300),
+    github: z.string().max(300),
+  }),
+  team: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(80),
+        name: z.string().min(1).max(100),
+        role: z.string().min(1).max(100),
+        image: z.string().max(400),
+      })
+    )
+    .max(50),
+});
+
+export async function GET() {
+  const config = await getSiteConfig();
+  return NextResponse.json({ config });
+}
+
+export async function POST(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if ('response' in admin) return admin.response;
+
+  const raw = await req.json().catch(() => null);
+  const parsed = SiteConfigSchema.safeParse(raw);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Invalid site configuration', details: parsed.error.issues[0]?.message },
+      { status: 400 }
+    );
+  }
+
+  const saved = await saveSiteConfig(parsed.data);
+  await logAdminAudit({
+    actorId: admin.caller.uid,
+    actorEmail: admin.caller.email,
+    action: 'site_config.updated',
+    entity: 'site:config',
+    metadata: { navVisibility: saved.navVisibility, teamCount: saved.team.length },
+  });
+
+  return NextResponse.json({ config: saved });
+}

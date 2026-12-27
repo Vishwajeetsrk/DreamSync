@@ -86,8 +86,15 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </div>
       </header>
 
-      {post.coverImage && (
+      {post.coverImage && !post.coverImage.includes('DreamSynclogo') ? (
         <img src={post.coverImage} alt={post.title} className="w-full max-h-[460px] object-cover rounded-3xl border border-[var(--border)] shadow-sm" />
+      ) : (
+        <div className="relative rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-600 to-sky-500 p-8 sm:p-12 overflow-hidden shadow-md">
+          <div className="absolute -right-12 -top-12 h-56 w-56 rounded-full bg-white/15 blur-2xl" />
+          <div className="absolute -left-10 -bottom-10 h-44 w-44 rounded-full bg-emerald-300/20 blur-2xl" />
+          <p className="relative z-10 text-xs font-bold uppercase tracking-widest text-blue-100 mb-2">DreamSync Featured Guide</p>
+          <p className="relative z-10 text-2xl sm:text-3xl font-extrabold text-white leading-tight">{post.title}</p>
+        </div>
       )}
 
       {videoEmbed?.type === 'iframe' && (

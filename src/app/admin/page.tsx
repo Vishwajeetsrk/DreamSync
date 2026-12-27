@@ -28,9 +28,11 @@ import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import AdminBlogStudio from '@/components/AdminBlogStudio';
 import AdminEmailStudio from '@/components/AdminEmailStudio';
+import AdminCommunityStudio from '@/components/AdminCommunityStudio';
+import AdminSiteStudio from '@/components/AdminSiteStudio';
 import { signIn as nextAuthSignIn } from 'next-auth/react';
 
-type Tab = 'overview' | 'users' | 'blog' | 'email' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
+type Tab = 'overview' | 'users' | 'blog' | 'email' | 'community' | 'site' | 'health' | 'skills' | 'connectors' | 'audit' | 'tips';
 
 interface HealthPayload {
   checkedAt: string;
@@ -366,6 +368,8 @@ export default function AdminCommandCenterPage() {
     { id: 'users', label: 'Users & Roles', icon: Users },
     { id: 'blog', label: 'Blog Studio', icon: BookOpen },
     { id: 'email', label: 'Email Studio', icon: Mail },
+    { id: 'community', label: 'Community & Jobs', icon: Plug },
+    { id: 'site', label: 'Site & CMS', icon: Sliders },
     { id: 'health', label: 'Fix Center', icon: Activity },
     { id: 'skills', label: 'AI Skills', icon: Sparkles },
     { id: 'connectors', label: 'Connectors', icon: Plug },
@@ -670,6 +674,16 @@ export default function AdminCommandCenterPage() {
           adminEmail={user?.email || ''}
           onNotify={showToast}
         />
+      )}
+
+      {/* COMMUNITY & JOBS STUDIO */}
+      {tab === 'community' && (
+        <AdminCommunityStudio getAuthHeaders={() => getAuthHeaders(false)} onNotify={showToast} />
+      )}
+
+      {/* SITE & CMS STUDIO */}
+      {tab === 'site' && (
+        <AdminSiteStudio getAuthHeaders={() => getAuthHeaders(false)} onNotify={showToast} />
       )}
 
       {/* FIX CENTER */}

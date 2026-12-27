@@ -19,7 +19,23 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [navVis, setNavVis] = useState({
+    showSupport: true,
+    showBlog: true,
+    showAbout: true,
+    showCommunity: true,
+    showContact: true,
+  });
   const pathname = usePathname();
+
+  useEffect(() => {
+    fetch('/api/site-config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.config?.navVisibility) setNavVis((prev) => ({ ...prev, ...d.config.navVisibility }));
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -53,12 +69,12 @@ export default function Navbar() {
   ];
 
   const mainLinks = [
-    { name: 'Blog', href: '/blog' },
-    { name: 'About', href: '/about' },
-    { name: 'Community', href: '/community', icon: Users },
-    { name: 'Support', href: '/donate' },
-    { name: 'Contact', href: '/contact' },
-  ];
+    navVis.showBlog ? { name: 'Blog', href: '/blog' } : null,
+    navVis.showAbout ? { name: 'About', href: '/about' } : null,
+    navVis.showCommunity ? { name: 'Community', href: '/community', icon: Users } : null,
+    navVis.showSupport ? { name: 'Support', href: '/donate' } : null,
+    navVis.showContact ? { name: 'Contact', href: '/contact' } : null,
+  ].filter(Boolean) as Array<{ name: string; href: string; icon?: typeof Users }>;
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white/90 backdrop-blur-md shadow-sm py-3' : 'bg-transparent py-5'}`}>

@@ -1,18 +1,26 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { requireAuth } from '@/lib/auth-utils';
+import { getSiteConfig } from '@/lib/site-config';
 
 export async function GET() {
+  const siteConfig = await getSiteConfig();
+  const parseOverride = (raw: string): number | null => {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const n = parseInt(trimmed, 10);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+
   if (!adminDb) {
     return NextResponse.json({
-      available: false,
-      happyStudents: null,
-      resumesCreated: null,
-      supportLocations: null,
-      successfulPlacements: null,
-      weeklyActivities: null,
-      supportSessions: null,
-      message: 'Not enough data yet — analytics database is not configured.',
+      available: Boolean(parseOverride(siteConfig.stats.supportLocations) !== null || parseOverride(siteConfig.stats.happyStudents) !== null),
+      happyStudents: parseOverride(siteConfig.stats.happyStudents),
+      resumesCreated: parseOverride(siteConfig.stats.resumesCreated),
+      supportLocations: parseOverride(siteConfig.stats.supportLocations),
+      successfulPlacements: parseOverride(siteConfig.stats.successfulPlacements),
+      weeklyActivities: parseOverride(siteConfig.stats.weeklyActivities),
+      activeMembers: parseOverride(siteConfig.stats.activeMembers),
     });
   }
 
@@ -26,24 +34,24 @@ export async function GET() {
 
     return NextResponse.json({
       available: true,
-      happyStudents: typeof totalUsers === 'number' ? totalUsers : null,
-      resumesCreated: typeof data?.resumesCreated === 'number' ? data.resumesCreated : 0,
-      supportLocations: typeof data?.supportLocations === 'number' ? data.supportLocations : null,
-      successfulPlacements: typeof data?.successfulPlacements === 'number' ? data.successfulPlacements : null,
-      weeklyActivities: typeof data?.weeklyActivities === 'number' ? data.weeklyActivities : null,
-      supportSessions: typeof data?.supportSessions === 'number' ? data.supportSessions : null,
+      happyStudents: parseOverride(siteConfig.stats.happyStudents) ?? (typeof totalUsers === 'number' ? totalUsers : null),
+      resumesCreated: parseOverride(siteConfig.stats.resumesCreated) ?? (typeof data?.resumesCreated === 'number' ? data.resumesCreated : 0),
+      supportLocations: parseOverride(siteConfig.stats.supportLocations) ?? (typeof data?.supportLocations === 'number' ? data.supportLocations : null),
+      successfulPlacements: parseOverride(siteConfig.stats.successfulPlacements) ?? (typeof data?.successfulPlacements === 'number' ? data.successfulPlacements : null),
+      weeklyActivities: parseOverride(siteConfig.stats.weeklyActivities) ?? (typeof data?.weeklyActivities === 'number' ? data.weeklyActivities : null),
+      activeMembers: parseOverride(siteConfig.stats.activeMembers) ?? (typeof totalUsers === 'number' ? totalUsers : null),
     });
   } catch (error: unknown) {
     console.error('[API Stats] Error fetching real metrics:', error);
     return NextResponse.json(
       {
         available: false,
-        happyStudents: null,
-        resumesCreated: null,
-        supportLocations: null,
-        successfulPlacements: null,
-        weeklyActivities: null,
-        supportSessions: null,
+        happyStudents: parseOverride(siteConfig.stats.happyStudents),
+        resumesCreated: parseOverride(siteConfig.stats.resumesCreated),
+        supportLocations: parseOverride(siteConfig.stats.supportLocations),
+        successfulPlacements: parseOverride(siteConfig.stats.successfulPlacements),
+        weeklyActivities: parseOverride(siteConfig.stats.weeklyActivities),
+        activeMembers: parseOverride(siteConfig.stats.activeMembers),
         message: 'Unable to fetch live metrics right now.',
       },
       { status: 503 }

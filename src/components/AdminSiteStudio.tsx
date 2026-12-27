@@ -1,0 +1,230 @@
+'use client';
+
+import React, { useEffect, useState, useCallback } from 'react';
+import { Eye, EyeOff, Plus, Save, Share2, Trash2, Users, BarChart3 } from 'lucide-react';
+import { DEFAULT_SITE_CONFIG, type SiteConfig } from '@/lib/site-config';
+
+interface Props {
+  getAuthHeaders: () => Promise<HeadersInit>;
+  onNotify: (msg: string) => void;
+}
+
+export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
+  const [config, setConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await fetch('/api/site-config');
+    if (res.ok) {
+      const data = await res.json();
+      if (data.config) setConfig(data.config);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/site-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({
+          stats: config.stats,
+          navVisibility: config.navVisibility,
+          socialLinks: config.socialLinks,
+          team: config.team,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return onNotify(data.details || data.error || 'Failed to save config');
+      setConfig(data.config);
+      onNotify('Site settings saved live!');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const navKeys: Array<{ key: keyof SiteConfig['navVisibility']; label: string }> = [
+    { key: 'showSupport', label: 'Support / Donate' },
+    { key: 'showBlog', label: 'Blog & Guides' },
+    { key: 'showAbout', label: 'About Story' },
+    { key: 'showCommunity', label: 'Community' },
+    { key: 'showContact', label: 'Contact Us' },
+    { key: 'showTeam', label: 'Meet the Team' },
+    { key: 'showLegal', label: 'Legal Links' },
+  ];
+
+  const statFields: Array<{ key: keyof SiteConfig['stats']; label: string }> = [
+    { key: 'supportLocations', label: 'Support Locations' },
+    { key: 'happyStudents', label: 'Happy Students (blank = live DB)' },
+    { key: 'resumesCreated', label: 'Resumes Created (blank = live DB)' },
+    { key: 'activeMembers', label: 'Active Members' },
+    { key: 'weeklyActivities', label: 'Weekly Activities' },
+    { key: 'successfulPlacements', label: 'Successful Placements' },
+  ];
+
+  const addMember = () => {
+    setConfig((c) => ({
+      ...c,
+      team: [
+        ...c.team,
+        { id: `tm-${Date.now()}`, name: 'New Member', role: 'Role', image: '/DreamSynclogo.png' },
+      ],
+    }));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-extrabold">Site, Navigation, Social &amp; Team CMS</h2>
+          <p className="text-xs text-stone-500">Live edits apply immediately across Navbar, Footer, Stats, Contact, and Team pages.</p>
+        </div>
+        <button onClick={handleSave} disabled={saving} className="btn-primary !px-5 !py-2.5 text-xs">
+          <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save All Changes'}
+        </button>
+      </div>
+
+      {/* Navigation Visibility Toggles */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <h3 className="font-bold flex items-center gap-2 text-sm">
+          <Eye className="h-4 w-4 text-blue-600" /> Navigation &amp; Footer Visibility (Hide / Unhide)
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {navKeys.map((item) => {
+            const on = config.navVisibility[item.key];
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() =>
+                  setConfig((c) => ({
+                    ...c,
+                    navVisibility: { ...c.navVisibility, [item.key]: !on },
+                  }))
+                }
+                className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-bold transition ${
+                  on
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border-stone-200 bg-stone-100 text-stone-500'
+                }`}
+              >
+                <span>{item.label}</span>
+                {on ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Impact Stats Overrides */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <h3 className="font-bold flex items-center gap-2 text-sm">
+          <BarChart3 className="h-4 w-4 text-blue-600" /> Live Impact Stats (Leave blank for automatic DB count)
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {statFields.map((sf) => (
+            <label key={sf.key} className="space-y-1 text-xs font-semibold text-stone-600">
+              {sf.label}
+              <input
+                value={config.stats[sf.key]}
+                onChange={(e) =>
+                  setConfig((c) => ({ ...c, stats: { ...c.stats, [sf.key]: e.target.value } }))
+                }
+                placeholder="Auto"
+                className="input-field !py-2 text-xs"
+              />
+            </label>
+          ))}
+        </div>
+      </section>
+
+      {/* Social Links & Direct Support */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <h3 className="font-bold flex items-center gap-2 text-sm">
+          <Share2 className="h-4 w-4 text-blue-600" /> Social Media &amp; Official Contact Links
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {(Object.keys(config.socialLinks) as Array<keyof SiteConfig['socialLinks']>).map((k) => (
+            <label key={k} className="space-y-1 text-xs font-semibold text-stone-600 capitalize">
+              {k === 'whatsappChannel' ? 'WhatsApp Channel URL' : k}
+              <input
+                value={config.socialLinks[k]}
+                onChange={(e) =>
+                  setConfig((c) => ({ ...c, socialLinks: { ...c.socialLinks, [k]: e.target.value } }))
+                }
+                className="input-field !py-2 text-xs"
+              />
+            </label>
+          ))}
+        </div>
+      </section>
+
+      {/* Team Members Manager */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold flex items-center gap-2 text-sm">
+            <Users className="h-4 w-4 text-blue-600" /> Core Team Members ({config.team.length})
+          </h3>
+          <button type="button" onClick={addMember} className="btn-outline !px-3.5 !py-1.5 text-xs">
+            <Plus className="h-3.5 w-3.5" /> Add Member
+          </button>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {config.team.map((m, idx) => (
+            <div key={m.id} className="rounded-xl border border-[var(--border)] p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-stone-400">#{idx + 1}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${m.name}`}
+                  onClick={() => setConfig((c) => ({ ...c, team: c.team.filter((t) => t.id !== m.id) }))}
+                  className="text-stone-400 hover:text-rose-600 p-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <input
+                value={m.name}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    team: c.team.map((t) => (t.id === m.id ? { ...t, name: e.target.value } : t)),
+                  }))
+                }
+                placeholder="Full Name"
+                className="input-field !py-1.5 text-xs font-semibold"
+              />
+              <input
+                value={m.role}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    team: c.team.map((t) => (t.id === m.id ? { ...t, role: e.target.value } : t)),
+                  }))
+                }
+                placeholder="Role / Department"
+                className="input-field !py-1.5 text-xs"
+              />
+              <input
+                value={m.image}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    team: c.team.map((t) => (t.id === m.id ? { ...t, image: e.target.value } : t)),
+                  }))
+                }
+                placeholder="Image URL (/Anand.jpeg or https://...)"
+                className="input-field !py-1.5 text-xs"
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
