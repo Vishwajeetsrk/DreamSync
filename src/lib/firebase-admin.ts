@@ -15,7 +15,10 @@ function normalizePrivateKey(raw: string): string {
 }
 
 if (typeof window === 'undefined') {
-  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  const projectId =
+    process.env.FIREBASE_PROJECT_ID?.trim() ||
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
+    'dreamsync-d153d';
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
   const rawPrivateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
 

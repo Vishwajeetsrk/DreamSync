@@ -782,18 +782,23 @@ export default function AdminCommandCenterPage() {
       {tab === 'connectors' && (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {(health?.connectors || []).map((c) => {
+            const isEmailReady = c.id === 'email-resend' && c.detail.includes('Env key detected');
             const liveStatus =
               c.id === 'supabase' && health?.services.supabase.ok
                 ? 'HEALTHY'
                 : c.id === 'redis' && health?.services.redis.ok
                   ? 'HEALTHY'
-                  : c.status;
+                  : isEmailReady
+                    ? 'CONFIGURED'
+                    : c.status;
             const liveDetail =
               c.id === 'supabase' && health?.services.supabase.ok
                 ? `Live ping passed (${health.services.supabase.latencyMs}ms).`
                 : c.id === 'redis' && health?.services.redis.ok
                   ? `Live ping passed (${health.services.redis.latencyMs}ms).`
-                  : c.detail;
+                  : isEmailReady
+                    ? 'RESEND_API_KEY active — test delivery anytime in Email Studio.'
+                    : c.detail;
             const canOAuthConnect = c.id === 'google-drive' || c.id === 'github';
 
             return (
@@ -806,9 +811,11 @@ export default function AdminCommandCenterPage() {
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold border ${
                     liveStatus === 'CONNECTED' || liveStatus === 'HEALTHY'
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : liveStatus === 'NOT_CONFIGURED'
-                        ? 'bg-amber-50 text-amber-700 border-amber-200'
-                        : 'bg-stone-100 text-stone-600 border-stone-200'
+                      : liveStatus === 'CONFIGURED'
+                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                        : liveStatus === 'NOT_CONFIGURED'
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : 'bg-stone-100 text-stone-600 border-stone-200'
                   }`}>{liveStatus}</span>
                 </div>
                 <p className="text-xs text-stone-600">{liveDetail}</p>

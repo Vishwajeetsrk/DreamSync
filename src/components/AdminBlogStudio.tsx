@@ -139,6 +139,27 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
     exec('insertHTML', `<pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:10px;overflow-x:auto;"><code>// Your code here</code></pre><p></p>`);
   };
 
+  const insertTable = () => {
+    exec(
+      'insertHTML',
+      `<div style="overflow-x:auto;margin:16px 0;"><table style="width:100%;border-collapse:collapse;border:1px solid #e7e5e4;font-size:14px;"><thead><tr style="background:#f5f5f4;"><th style="border:1px solid #e7e5e4;padding:10px;text-align:left;">Step</th><th style="border:1px solid #e7e5e4;padding:10px;text-align:left;">Focus</th><th style="border:1px solid #e7e5e4;padding:10px;text-align:left;">Outcome</th></tr></thead><tbody><tr><td style="border:1px solid #e7e5e4;padding:10px;">Week 1–2</td><td style="border:1px solid #e7e5e4;padding:10px;">Core Basics</td><td style="border:1px solid #e7e5e4;padding:10px;">First mini-project</td></tr><tr><td style="border:1px solid #e7e5e4;padding:10px;">Week 3–4</td><td style="border:1px solid #e7e5e4;padding:10px;">Resume &amp; ATS</td><td style="border:1px solid #e7e5e4;padding:10px;">Application ready</td></tr></tbody></table></div><p></p>`
+    );
+  };
+
+  const insertCallout = () => {
+    exec(
+      'insertHTML',
+      `<div style="background:#eff6ff;border-left:4px solid #2563eb;border-radius:10px;padding:14px 16px;margin:16px 0;"><strong>Key Takeaway:</strong> Write your highlighted tip here.</div><p></p>`
+    );
+  };
+
+  const insertInfographic = () => {
+    exec(
+      'insertHTML',
+      `<div style="background:linear-gradient(135deg,#eff6ff,#eef2ff);border:1px solid #dbeafe;border-radius:16px;padding:20px;margin:20px 0;"><p style="font-weight:800;font-size:15px;color:#1e3a8a;margin:0 0 12px;">Quick Visual Roadmap</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;"><div style="background:#fff;padding:10px;border-radius:12px;border:1px solid #e7e5e4;"><strong>1. Discover</strong><br/><span style="font-size:12px;color:#57534e;">Ikigai Finder</span></div><div style="background:#fff;padding:10px;border-radius:12px;border:1px solid #e7e5e4;"><strong>2. Plan</strong><br/><span style="font-size:12px;color:#57534e;">90-Day Roadmap</span></div><div style="background:#fff;padding:10px;border-radius:12px;border:1px solid #e7e5e4;"><strong>3. Build</strong><br/><span style="font-size:12px;color:#57534e;">Resume &amp; ATS</span></div><div style="background:#fff;padding:10px;border-radius:12px;border:1px solid #e7e5e4;"><strong>4. Launch</strong><br/><span style="font-size:12px;color:#57534e;">Portfolio &amp; Jobs</span></div></div></div><p></p>`
+    );
+  };
+
   const handleSave = async (status: 'draft' | 'published') => {
     if (!form.title.trim()) {
       onNotify('Please enter a post title first.');
@@ -207,6 +228,12 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
     { label: 'Code Block', icon: Code2, action: insertCodeBlock },
     { label: 'Link', icon: Link2, action: insertLink },
     { label: 'Image', icon: ImageIcon, action: insertImage },
+  ];
+
+  const blockInserters = [
+    { label: '+ Table', action: insertTable },
+    { label: '+ Callout', action: insertCallout },
+    { label: '+ Infographic', action: insertInfographic },
   ];
 
   return (
@@ -322,7 +349,7 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
       {/* View Mode Switcher + Rich Toolbar */}
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-stone-50 px-3 py-2">
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {toolbarButtons.map((btn) => {
               const Icon = btn.icon;
               return (
@@ -338,6 +365,17 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
                 </button>
               );
             })}
+            <span className="mx-1 h-5 w-px bg-stone-200" />
+            {blockInserters.map((b) => (
+              <button
+                key={b.label}
+                type="button"
+                onClick={b.action}
+                className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:border-blue-300 hover:text-blue-600 transition"
+              >
+                {b.label}
+              </button>
+            ))}
           </div>
           <div className="flex items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 text-xs font-bold">
             {(['edit', 'split', 'preview'] as const).map((m) => (

@@ -44,35 +44,71 @@ const DEFAULT_STARTER_POST: BlogPost = {
   contentHtml: `
 <p>Building a career can feel overwhelming when you do not know where to start. <strong>DreamSync</strong> brings your essential career tools into one calm, free, privacy-first workspace designed for Indian students and youth.</p>
 
+<div style="background:linear-gradient(135deg,#eff6ff,#eef2ff);border:1px solid #dbeafe;border-radius:18px;padding:22px;margin:24px 0;">
+  <p style="font-weight:800;font-size:16px;color:#1e3a8a;margin:0 0 14px;">DreamSync 5-Step Career Blueprint (Infographic)</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
+    <div style="background:#ffffff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#e11d48;">Step 1</strong><br/><span style="font-size:13px;font-weight:700;">Ikigai Direction</span><br/><span style="font-size:11px;color:#57534e;">Clarify strengths</span></div>
+    <div style="background:#ffffff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#d97706;">Step 2</strong><br/><span style="font-size:13px;font-weight:700;">90-Day Roadmap</span><br/><span style="font-size:11px;color:#57534e;">Weekly milestones</span></div>
+    <div style="background:#ffffff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#059669;">Step 3</strong><br/><span style="font-size:13px;font-weight:700;">ATS Resume</span><br/><span style="font-size:11px;color:#57534e;">Score &amp; optimize</span></div>
+    <div style="background:#ffffff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#4f46e5;">Step 4</strong><br/><span style="font-size:13px;font-weight:700;">Portfolio &amp; Brand</span><br/><span style="font-size:11px;color:#57534e;">LinkedIn + site</span></div>
+    <div style="background:#ffffff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#db2777;">Step 5</strong><br/><span style="font-size:13px;font-weight:700;">Wellbeing AI</span><br/><span style="font-size:11px;color:#57534e;">Private support</span></div>
+  </div>
+</div>
+
 <h2>Step 1: Find Clear Direction with Ikigai</h2>
-<p>Before applying to dozens of random jobs, spend 10 minutes mapping what you enjoy, what you are good at, what the market needs, and your income goals using the <strong>Best Career Finder (Ikigai)</strong>.</p>
+<p>Before applying to dozens of random jobs, spend 10 minutes mapping four areas inside the <a href="/ikigai"><strong>Best Career Finder (Ikigai)</strong></a>:</p>
+<ol>
+  <li><strong>What you love:</strong> Topics and activities that keep you energized.</li>
+  <li><strong>What you are good at:</strong> Existing strengths, coursework, and habits.</li>
+  <li><strong>What the market needs:</strong> Real skills companies are hiring for today.</li>
+  <li><strong>Your income goals:</strong> Practical financial targets for your next role.</li>
+</ol>
 
 <h2>Step 2: Turn Your Goal into a 90-Day Roadmap</h2>
-<p>Once you pick a target role, open the <strong>AI Career Roadmap</strong> tool to break your journey into clear weekly phases:</p>
+<p>Once you pick a target role, open the <a href="/roadmap"><strong>AI Career Roadmap</strong></a> tool to break your journey into clear phases:</p>
 <ul>
-  <li><strong>Foundation:</strong> Core concepts and free beginner tutorials.</li>
-  <li><strong>Hands-on Skills:</strong> Practical tools used by hiring teams.</li>
-  <li><strong>Portfolio Projects:</strong> Real work you can link and explain in interviews.</li>
-  <li><strong>Job Readiness:</strong> Interview prep, networking, and targeted applications.</li>
+  <li><strong>Foundation (Weeks 1–3):</strong> Core concepts and free beginner tutorials.</li>
+  <li><strong>Hands-on Skills (Weeks 4–7):</strong> Practical tools used by hiring teams.</li>
+  <li><strong>Portfolio Projects (Weeks 8–10):</strong> Real work you can link and explain in interviews.</li>
+  <li><strong>Job Readiness (Weeks 11–12):</strong> Interview prep, networking, and targeted applications.</li>
 </ul>
 
 <h2>Step 3: Build an ATS-Friendly Resume</h2>
-<p>Many applications are filtered by automated Applicant Tracking Systems (ATS) before a recruiter ever reads them. Use the <strong>Resume Builder</strong> and <strong>Resume Score Check</strong> to:</p>
-<ul>
+<p>Many applications are filtered by automated Applicant Tracking Systems (ATS) before a recruiter ever reads them. Use the <a href="/resume-builder"><strong>Resume Builder</strong></a> and <a href="/ats-check"><strong>Resume Score Check</strong></a> together:</p>
+<ol>
   <li>Keep layout clean with clear section headings and readable fonts.</li>
-  <li>Start bullet points with strong action verbs and measurable outcomes.</li>
-  <li>Match relevant keywords from the target job description honestly.</li>
-</ul>
+  <li>Start every bullet point with a strong action verb (<em>Built, Designed, Automated, Improved</em>).</li>
+  <li>Include measurable outcomes wherever you honestly can.</li>
+  <li>Mirror relevant keywords from the target job description without stuffing.</li>
+</ol>
 
 <h2>Step 4: Stand Out with LinkedIn &amp; a Portfolio</h2>
-<p>Use the <strong>LinkedIn Helper</strong> to sharpen your headline and About section, then generate a clean mobile-friendly website using <strong>Auto Portfolio</strong> to showcase your projects in one link.</p>
+<p>Use the <a href="/linkedin"><strong>LinkedIn Helper</strong></a> to sharpen your headline and About section, then generate a clean mobile-friendly website using <a href="/portfolio"><strong>Auto Portfolio</strong></a> to showcase your projects in one link.</p>
+
+<div style="overflow-x:auto;margin:20px 0;">
+  <table style="width:100%;border-collapse:collapse;border:1px solid #e7e5e4;font-size:14px;">
+    <thead>
+      <tr style="background:#f5f5f4;">
+        <th style="border:1px solid #e7e5e4;padding:10px;text-align:left;">DreamSync Tool</th>
+        <th style="border:1px solid #e7e5e4;padding:10px;text-align:left;">Best For</th>
+        <th style="border:1px solid #e7e5e4;padding:10px;text-align:left;">What You Get</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td style="border:1px solid #e7e5e4;padding:10px;"><strong>Ikigai Finder</strong></td><td style="border:1px solid #e7e5e4;padding:10px;">Career clarity</td><td style="border:1px solid #e7e5e4;padding:10px;">Role matches &amp; skill gaps</td></tr>
+      <tr><td style="border:1px solid #e7e5e4;padding:10px;"><strong>AI Roadmap</strong></td><td style="border:1px solid #e7e5e4;padding:10px;">Structured learning</td><td style="border:1px solid #e7e5e4;padding:10px;">Phased study &amp; project plan</td></tr>
+      <tr><td style="border:1px solid #e7e5e4;padding:10px;"><strong>Resume &amp; ATS</strong></td><td style="border:1px solid #e7e5e4;padding:10px;">Applications</td><td style="border:1px solid #e7e5e4;padding:10px;">ATS score &amp; improved bullets</td></tr>
+      <tr><td style="border:1px solid #e7e5e4;padding:10px;"><strong>Serenity AI</strong></td><td style="border:1px solid #e7e5e4;padding:10px;">Stress &amp; burnout</td><td style="border:1px solid #e7e5e4;padding:10px;">Private, uncached support</td></tr>
+    </tbody>
+  </table>
+</div>
 
 <h2>Step 5: Protect Your Mental Wellbeing</h2>
-<p>Job hunting takes patience. Whenever stress or self-doubt builds up, talk privately with <strong>Serenity</strong> (Mental Health AI). Your private conversations are never cached in shared AI storage.</p>
+<p>Job hunting takes patience. Whenever stress or self-doubt builds up, talk privately with <a href="/mental-health"><strong>Serenity (Mental Health AI)</strong></a>. Your private conversations are never cached in shared AI storage.</p>
 
-<blockquote>
-  <strong>Tip:</strong> Progress beats perfection. Pick one small step today — update one resume bullet, finish one lesson, or ask the AI Career Agent a single question.
-</blockquote>
+<div style="background:#eff6ff;border-left:4px solid #2563eb;border-radius:10px;padding:16px;margin:20px 0;">
+  <strong>Quick Tip:</strong> Progress beats perfection. Pick one small step today — update one resume bullet, finish one lesson, or ask the <a href="/career-agent"><strong>AI Career Agent</strong></a> a single question.
+</div>
 `.trim(),
 };
 
