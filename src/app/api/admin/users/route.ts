@@ -119,7 +119,28 @@ export async function GET(req: NextRequest) {
     console.warn('[Admin Users] Firebase Auth listUsers error:', err);
   }
 
-  let users = Array.from(usersMap.values());
+  // Deduplicate/merge duplicate records that share the same normalized email
+  // (e.g., same user signed in via Google, GitHub, Email/Password, or NextAuth doc ID)
+  const roleRank: Record<UserRole, number> = { super_admin: 3, admin: 2, creator: 1, user: 0 };
+  const mergedByIdentity = new Map<string, AdminUserRecord>();
+  for (const record of usersMap.values()) {
+    const key = record.email ? `email:${record.email.trim().toLowerCase()}` : `uid:${record.id}`;
+    const existing = mergedByIdentity.get(key);
+    if (!existing) {
+      mergedByIdentity.set(key, record);
+      continue;
+    }
+    mergedByIdentity.set(key, {
+      ...existing,
+      name: existing.name || record.name,
+      role: roleRank[record.role] > roleRank[existing.role] ? record.role : existing.role,
+      creditBalance: Math.max(existing.creditBalance, record.creditBalance),
+      usedThisMonth: Math.max(existing.usedThisMonth, record.usedThisMonth),
+      suspended: existing.suspended && record.suspended,
+    });
+  }
+
+  let users = Array.from(mergedByIdentity.values());
   if (query) {
     users = users.filter(
       (u) =>
