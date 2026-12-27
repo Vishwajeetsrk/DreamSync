@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth-utils';
 import { pingRedis } from '@/lib/ratelimit';
 import { pingSupabase } from '@/lib/supabase';
-import { adminDb } from '@/lib/firebase-admin';
+import { adminDb, firebaseAdminInitError } from '@/lib/firebase-admin';
 import { getAIProviderHealth } from '@/lib/ai';
 import { getConnectorsCatalog } from '@/lib/connectors';
 import { getRecentCreditAlerts } from '@/lib/ai-credits';
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
       ok: false,
       configured: false,
       latencyMs: 0,
-      error: 'FIREBASE_PROJECT_ID / CLIENT_EMAIL / PRIVATE_KEY missing',
+      error: firebaseAdminInitError || 'FIREBASE_PROJECT_ID / CLIENT_EMAIL / PRIVATE_KEY missing',
     };
   } else {
     const start = Date.now();

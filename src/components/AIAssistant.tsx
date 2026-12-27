@@ -69,7 +69,7 @@ export default function AIAssistant() {
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
         aria-label={isOpen ? 'Close DreamSync Career Guide' : 'Open DreamSync Career Guide'}
-        className="fixed bottom-6 right-6 w-14 h-14 md:w-16 md:h-16 bg-blue-600 text-white rounded-full shadow-[0_8px_30px_rgb(37,99,235,0.3)] flex items-center justify-center z-[9998] hover:bg-blue-700 transition-all group"
+        className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 w-14 h-14 md:w-16 md:h-16 bg-blue-600 text-white rounded-full shadow-[0_8px_30px_rgb(37,99,235,0.3)] flex items-center justify-center z-[9998] hover:bg-blue-700 transition-all group"
       >
         <div className="relative">
           <MessageSquare className={`w-8 h-8 transition-all duration-300 ${isOpen ? 'rotate-90 scale-0' : 'scale-100'}`} />

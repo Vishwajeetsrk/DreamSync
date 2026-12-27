@@ -3,47 +3,64 @@ import * as admin from 'firebase-admin';
 let adminDb: admin.firestore.Firestore | null = null;
 let adminAuth: admin.auth.Auth | null = null;
 let adminStorage: admin.storage.Storage | null = null;
+let firebaseAdminInitError: string | null = null;
+
+function normalizePrivateKey(raw: string): string {
+  let key = raw.trim();
+  // Strip accidental surrounding double or single quotes pasted into Vercel
+  if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+    key = key.slice(1, -1);
+  }
+  return key.replace(/\\n/g, '\n');
+}
 
 if (typeof window === 'undefined') {
-  const hasCreds = 
-    process.env.FIREBASE_PROJECT_ID && 
-    process.env.FIREBASE_CLIENT_EMAIL && 
-    process.env.FIREBASE_PRIVATE_KEY;
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+  const rawPrivateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
 
-  if (hasCreds) {
+  if (projectId && clientEmail && rawPrivateKey) {
     if (!admin.apps.length) {
       try {
         admin.initializeApp({
           credential: admin.credential.cert({
-            projectId: process.env.FIREBASE_PROJECT_ID,
-            clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-            privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+            projectId,
+            clientEmail,
+            privateKey: normalizePrivateKey(rawPrivateKey),
           }),
           databaseURL:
             process.env.FIREBASE_DATABASE_URL ||
-            `https://${process.env.FIREBASE_PROJECT_ID}-default-rtdb.asia-southeast1.firebasedatabase.app`,
+            `https://${projectId}-default-rtdb.asia-southeast1.firebasedatabase.app`,
           storageBucket:
             process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-            `${process.env.FIREBASE_PROJECT_ID}.firebasestorage.app`,
+            `${projectId}.firebasestorage.app`,
         });
         console.log('[Firebase Admin] Initialized successfully');
       } catch (error) {
-        console.error('[Firebase Admin] Initialization error:', error);
+        firebaseAdminInitError = error instanceof Error ? error.message : String(error);
+        console.error('[Firebase Admin] Initialization error:', firebaseAdminInitError);
       }
     }
   } else {
-    console.warn('[Firebase Admin] Credentials missing. Running in mock/build mode.');
+    const missing = [
+      !projectId ? 'FIREBASE_PROJECT_ID' : '',
+      !clientEmail ? 'FIREBASE_CLIENT_EMAIL' : '',
+      !rawPrivateKey ? 'FIREBASE_PRIVATE_KEY' : '',
+    ].filter(Boolean);
+    firebaseAdminInitError = `Missing env: ${missing.join(', ')}`;
+    console.warn(`[Firebase Admin] ${firebaseAdminInitError}. Running in mock/build mode.`);
   }
 
   if (admin.apps.length) {
     adminDb = admin.firestore();
     adminAuth = admin.auth();
     adminStorage = admin.storage();
+    firebaseAdminInitError = null;
   }
 }
 
-// Export safe variables (cast to their types to avoid TS compilation issues in other files)
 export const db = adminDb as admin.firestore.Firestore;
 export const auth = adminAuth as admin.auth.Auth;
 export const storage = adminStorage as admin.storage.Storage;
-export { adminDb, adminAuth, adminStorage, admin };
+export { adminDb, adminAuth, adminStorage, admin, firebaseAdminInitError };
+

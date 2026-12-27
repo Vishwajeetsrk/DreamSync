@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { getCanonicalOrigin } from '@/lib/auth-utils';
 import { listBlogPosts } from '@/lib/blog-store';
 
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getCanonicalOrigin();
   const lastModified = new Date();
