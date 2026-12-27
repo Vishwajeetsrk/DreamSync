@@ -52,8 +52,10 @@ export function formatAuthError(err: unknown, providerName?: SocialProvider): st
   const providerLabel = providerName === 'github' ? 'GitHub' : providerName === 'google' ? 'Google' : 'this provider';
 
   switch (code) {
+    case 'auth/invalid-api-key':
+      return 'Firebase API key is missing or invalid. Check NEXT_PUBLIC_FIREBASE_API_KEY in Vercel Environment Variables and redeploy.';
     case 'auth/popup-blocked':
-      return `Your browser blocked the ${providerLabel} sign-in popup. Redirecting you securely...`;
+      return `Your browser blocked the ${providerLabel} sign-in popup. Allow popups for this site or wait while we redirect you...`;
     case 'auth/popup-closed-by-user':
       return `${providerLabel} sign-in window was closed before completing.`;
     case 'auth/cancelled-popup-request':
@@ -101,8 +103,8 @@ export async function completeRedirectSignIn(): Promise<{ user: User | null; err
 }
 
 /**
- * Attempts Firebase popup sign-in and automatically falls back to full-page redirect
- * if the browser blocks popups (auth/popup-blocked).
+ * Attempts Firebase popup sign-in directly inside the user click gesture (no prior awaits)
+ * and automatically falls back to full-page redirect if popups are blocked.
  */
 export async function signInWithSocial(
   providerName: SocialProvider
@@ -110,11 +112,15 @@ export async function signInWithSocial(
   const provider = createProvider(providerName);
   try {
     const result = await signInWithPopup(auth, provider);
-    await ensureUserProfileDoc(result.user);
+    // Do not block auth completion on Firestore profile sync
+    void ensureUserProfileDoc(result.user);
     return { status: 'signed_in', user: result.user };
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code || '';
-    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
       await signInWithRedirect(auth, provider);
       return { status: 'redirecting' };
     }

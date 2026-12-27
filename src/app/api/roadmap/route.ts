@@ -108,7 +108,17 @@ REQUIREMENTS:
     return NextResponse.json({ ...result, _provider: provider });
 
   } catch (error: unknown) {
-    console.error('[roadmap] All providers failed:', error);
-    return NextResponse.json({ error: 'AI Roadmap Generator is temporarily unavailable. Please try again.' }, { status: 503 });
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error('[roadmap] All providers failed:', msg);
+    const isQuota = msg.includes('429') || msg.toLowerCase().includes('quota');
+    return NextResponse.json(
+      {
+        error: isQuota
+          ? 'AI rate limit reached. Our fallback providers are temporarily busy — please retry in a few seconds.'
+          : 'AI Roadmap Generator is temporarily unavailable. Please try again.',
+        code: isQuota ? 'AI_QUOTA_LIMIT' : 'AI_UNAVAILABLE',
+      },
+      { status: 503 }
+    );
   }
 }

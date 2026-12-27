@@ -116,7 +116,17 @@ Analyze these and find my ideal Ikigai path for the 2026 Indian job market.`;
     return NextResponse.json({ ...result, _provider: provider });
 
   } catch (error: unknown) {
-    console.error('[ikigai] AI error:', error);
-    return NextResponse.json({ error: 'Failed to analyze Ikigai. Please try again.' }, { status: 500 });
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error('[ikigai] AI error:', msg);
+    const isQuota = msg.includes('429') || msg.toLowerCase().includes('quota');
+    return NextResponse.json(
+      {
+        error: isQuota
+          ? 'AI rate limit reached. Our fallback providers are temporarily busy — please retry in a few seconds.'
+          : 'AI Ikigai Analyzer is temporarily unavailable. Please try again in a moment.',
+        code: isQuota ? 'AI_QUOTA_LIMIT' : 'AI_UNAVAILABLE',
+      },
+      { status: 503 }
+    );
   }
 }

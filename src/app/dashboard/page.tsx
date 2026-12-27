@@ -2,10 +2,11 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Brain, Briefcase, CheckCircle, FileText, HeartHandshake, Link2, Sparkles, LayoutDashboard, User, Zap, Globe, ShieldCheck, HelpCircle, Map, AlertCircle } from 'lucide-react';
+import { ArrowRight, BookOpen, Brain, Briefcase, CheckCircle, FileText, HeartHandshake, Link2, Sparkles, LayoutDashboard, Zap, HelpCircle, Map, AlertCircle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import OnboardingTour from '@/components/OnboardingTour';
 
 const tools = [
   { name: 'Best Career Finder', href: '/ikigai', icon: Brain, color: 'bg-rose-50 text-rose-600', border: 'border-rose-100', desc: 'Find the heart of your career. Discover what you love and what pays well with AI coaching.' },
@@ -67,6 +68,18 @@ export default function Dashboard() {
             <p className="text-lg text-stone-500 font-medium max-w-xl">
                Every small step you take today is a giant leap for your future self. Which tool do you need today?
             </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <OnboardingTour />
+              {(userData?.role === 'admin' || userData?.role === 'super_admin' || user?.email?.toLowerCase() === 'vishwajeetsrk@gmail.com') && (
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-2 rounded-full bg-stone-900 px-4 py-2 text-xs font-bold text-white hover:bg-stone-800 active:scale-[0.97] transition shadow-sm min-h-[40px]"
+                >
+                  <ShieldCheck className="h-4 w-4 text-blue-300" />
+                  Admin Command Center
+                </Link>
+              )}
+            </div>
           </div>
           
           <div className="flex bg-white p-2 rounded-[2rem] border border-stone-100 shadow-sm no-print">
@@ -127,14 +140,14 @@ export default function Dashboard() {
               </motion.div>
             ))}
 
-            {/* Support Card */}
-            <div className="bg-stone-900 rounded-[3rem] p-10 text-white flex flex-col justify-center items-center text-center gap-6 shadow-2xl relative overflow-hidden">
-               <div className="absolute top-0 right-0 p-10 opacity-10"><HelpCircle className="w-24 h-24" /></div>
-               <div className="space-y-3 relative z-10">
-                  <h3 className="text-2xl font-extrabold tracking-tight">Need help?</h3>
-                  <p className="text-sm text-stone-400 font-medium">Explore resources or connect with peers in the DreamSync community.</p>
+            {/* Support Card (Full-width sleek bar on desktop to balance the 3x3 tool grid) */}
+            <div className="md:col-span-2 lg:col-span-3 bg-stone-900 rounded-[2.5rem] p-8 md:p-10 text-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 shadow-xl relative overflow-hidden">
+               <div className="absolute -top-6 -right-6 p-10 opacity-10 pointer-events-none"><HelpCircle className="w-32 h-32" /></div>
+               <div className="space-y-2 relative z-10 max-w-xl">
+                  <h3 className="text-2xl font-extrabold tracking-tight text-white">Need help?</h3>
+                  <p className="text-sm text-stone-300 font-medium">Explore resources or connect with peers in the DreamSync community.</p>
                </div>
-               <Link href="/community" className="w-full py-4 bg-white/10 text-white font-extrabold rounded-2xl hover:bg-white hover:text-stone-900 transition-all text-sm border border-white/20 relative z-10">
+               <Link href="/community" className="px-8 py-4 bg-white text-stone-900 font-extrabold rounded-2xl hover:bg-blue-50 active:scale-[0.97] transition-all text-sm relative z-10 whitespace-nowrap">
                   Visit Community
                </Link>
             </div>
@@ -144,8 +157,8 @@ export default function Dashboard() {
         {/* Support Banner */}
         <div className="bg-blue-600 rounded-[3rem] p-10 md:p-12 text-white flex flex-col md:flex-row items-center justify-between gap-10 shadow-2xl relative overflow-hidden">
            <div className="absolute top-0 left-0 p-12 opacity-10"><Zap className="w-32 h-32" /></div>
-           <div className="space-y-4 relative z-10">
-              <h2 className="text-3xl font-extrabold tracking-tighter">Ask your AI Career Agent.</h2>
+           <div className="space-y-3 relative z-10">
+              <h2 className="text-3xl font-extrabold tracking-tight text-white">Ask your AI Career Agent.</h2>
               <p className="text-blue-100 font-medium">Search live job boards, build a 90-day learning roadmap, or review your resume anytime.</p>
            </div>
            <Link href="/career-agent" className="px-10 py-5 bg-white text-blue-600 font-extrabold rounded-2xl shadow-xl hover:bg-blue-50 transition-all text-sm whitespace-nowrap relative z-10">

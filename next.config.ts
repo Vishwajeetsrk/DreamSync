@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+const firebaseProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'dreamsync-d153d';
+
 const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
@@ -20,6 +22,15 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async rewrites() {
+    // Same-origin Firebase Auth handler proxy (fixes third-party cookie blocking on signInWithRedirect)
+    return [
+      {
+        source: '/__/auth/:path*',
+        destination: `https://${firebaseProjectId}.firebaseapp.com/__/auth/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {
@@ -27,6 +38,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           {
             key: 'Permissions-Policy',

@@ -12,7 +12,7 @@ export type AIOptions = {
   jsonMode?: boolean;
   maxTokens?: number;
   temperature?: number;
-  /** Timeout in ms per provider attempt. Default: 45000 (45s) */
+  /** Timeout in ms per provider attempt. Default: 18000 (18s for snappy failover) */
   timeoutMs?: number;
   /** Disable response caching (e.g., for private mental-health chats) */
   skipCache?: boolean;
@@ -24,29 +24,32 @@ type ProviderResult = {
   latencyMs: number;
 };
 
+export type ProviderName = 'groq' | 'gemini' | 'openai' | 'openrouter';
+
 export interface ProviderHealth {
-  name: 'groq' | 'openrouter' | 'gemini';
+  name: ProviderName;
   configured: boolean;
   lastOk: boolean | null;
   lastLatencyMs: number | null;
   lastCheckedAt: string | null;
   lastError?: string;
+  rateLimitedCount: number;
+  failureCount: number;
+  successCount: number;
+  quotaAlert: boolean;
 }
 
-const providerHealth: Record<ProviderHealth['name'], ProviderHealth> = {
+const providerHealth: Record<ProviderName, ProviderHealth> = {
   groq: {
     name: 'groq',
     configured: Boolean(process.env.GROQ_API_KEY),
     lastOk: null,
     lastLatencyMs: null,
     lastCheckedAt: null,
-  },
-  openrouter: {
-    name: 'openrouter',
-    configured: Boolean(process.env.OPENROUTER_API_KEY),
-    lastOk: null,
-    lastLatencyMs: null,
-    lastCheckedAt: null,
+    rateLimitedCount: 0,
+    failureCount: 0,
+    successCount: 0,
+    quotaAlert: false,
   },
   gemini: {
     name: 'gemini',
@@ -54,39 +57,75 @@ const providerHealth: Record<ProviderHealth['name'], ProviderHealth> = {
     lastOk: null,
     lastLatencyMs: null,
     lastCheckedAt: null,
+    rateLimitedCount: 0,
+    failureCount: 0,
+    successCount: 0,
+    quotaAlert: false,
+  },
+  openai: {
+    name: 'openai',
+    configured: Boolean(process.env.OPENAI_API_KEY),
+    lastOk: null,
+    lastLatencyMs: null,
+    lastCheckedAt: null,
+    rateLimitedCount: 0,
+    failureCount: 0,
+    successCount: 0,
+    quotaAlert: false,
+  },
+  openrouter: {
+    name: 'openrouter',
+    configured: Boolean(process.env.OPENROUTER_API_KEY),
+    lastOk: null,
+    lastLatencyMs: null,
+    lastCheckedAt: null,
+    rateLimitedCount: 0,
+    failureCount: 0,
+    successCount: 0,
+    quotaAlert: false,
   },
 };
 
-function recordHealth(name: ProviderHealth['name'], ok: boolean, latencyMs: number, error?: string) {
+function recordHealth(name: ProviderName, ok: boolean, latencyMs: number, error?: string, statusCode?: number) {
+  const prev = providerHealth[name];
+  const isRateLimited = statusCode === 429 || (error ? error.includes('429') || error.toLowerCase().includes('quota') : false);
+  const nextRateLimited = isRateLimited ? prev.rateLimitedCount + 1 : prev.rateLimitedCount;
+
   providerHealth[name] = {
     name,
     configured:
       name === 'groq'
         ? Boolean(process.env.GROQ_API_KEY)
-        : name === 'openrouter'
-          ? Boolean(process.env.OPENROUTER_API_KEY)
-          : Boolean(process.env.GOOGLE_API_KEY),
+        : name === 'gemini'
+          ? Boolean(process.env.GOOGLE_API_KEY)
+          : name === 'openai'
+            ? Boolean(process.env.OPENAI_API_KEY)
+            : Boolean(process.env.OPENROUTER_API_KEY),
     lastOk: ok,
     lastLatencyMs: latencyMs,
     lastCheckedAt: new Date().toISOString(),
-    ...(error ? { lastError: error.slice(0, 200) } : {}),
+    rateLimitedCount: nextRateLimited,
+    failureCount: ok ? prev.failureCount : prev.failureCount + 1,
+    successCount: ok ? prev.successCount + 1 : prev.successCount,
+    quotaAlert: isRateLimited,
+    ...(error ? { lastError: error.slice(0, 220) } : {}),
   };
+
+  if (isRateLimited) {
+    console.error(`[AI QUOTA ALERT] Provider ${name} hit 429/quota limit! Count=${nextRateLimited}`);
+  }
 }
 
 export function getAIProviderHealth(): ProviderHealth[] {
   return [
     { ...providerHealth.groq, configured: Boolean(process.env.GROQ_API_KEY) },
-    { ...providerHealth.openrouter, configured: Boolean(process.env.OPENROUTER_API_KEY) },
     { ...providerHealth.gemini, configured: Boolean(process.env.GOOGLE_API_KEY) },
+    { ...providerHealth.openai, configured: Boolean(process.env.OPENAI_API_KEY) },
+    { ...providerHealth.openrouter, configured: Boolean(process.env.OPENROUTER_API_KEY) },
   ];
 }
 
-// ─── Timeout Fetch Helper ─────────────────────────────────────────
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit,
-  timeoutMs: number
-): Promise<Response> {
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -103,6 +142,7 @@ async function callGroq(messages: AIMessage[], opts: AIOptions): Promise<Provide
 
   const models = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
   let lastError = '';
+  let lastStatus = 0;
   const start = Date.now();
 
   for (const model of models) {
@@ -119,15 +159,13 @@ async function callGroq(messages: AIMessage[], opts: AIOptions): Promise<Provide
         'https://api.groq.com/openai/v1/chat/completions',
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${key}`,
-          },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
           body: JSON.stringify(body),
         },
-        opts.timeoutMs ?? 45_000
+        opts.timeoutMs ?? 18_000
       );
 
+      lastStatus = res.status;
       if (!res.ok) {
         const err = await res.text();
         throw new Error(`Groq ${res.status}: ${err.slice(0, 200)}`);
@@ -141,12 +179,12 @@ async function callGroq(messages: AIMessage[], opts: AIOptions): Promise<Provide
       return { content, provider: `groq:${model}`, latencyMs };
     } catch (e: unknown) {
       lastError = e instanceof Error ? e.message : String(e);
-      console.warn(`[AI] Groq ${model} failed →`, lastError.slice(0, 120));
+      console.warn(`[AI] Groq ${model} failed →`, lastError.slice(0, 140));
     }
   }
 
-  recordHealth('groq', false, Date.now() - start, lastError);
-  throw new Error(`Groq exhaustive failure: ${lastError}`);
+  recordHealth('groq', false, Date.now() - start, lastError, lastStatus);
+  throw new Error(`Groq failed: ${lastError}`);
 }
 
 // ─── GEMINI (Secondary — Fast & Reliable) ─────────────────────────
@@ -163,6 +201,7 @@ async function callGemini(messages: AIMessage[], opts: AIOptions): Promise<Provi
 
   const models = ['gemini-2.0-flash', 'gemini-1.5-flash'];
   let lastError = '';
+  let lastStatus = 0;
   const start = Date.now();
 
   for (const model of models) {
@@ -184,9 +223,10 @@ async function callGemini(messages: AIMessage[], opts: AIOptions): Promise<Provi
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         },
-        opts.timeoutMs ?? 45_000
+        opts.timeoutMs ?? 18_000
       );
 
+      lastStatus = res.status;
       if (!res.ok) {
         const err = await res.text();
         throw new Error(`Gemini ${res.status}: ${err.slice(0, 200)}`);
@@ -200,12 +240,57 @@ async function callGemini(messages: AIMessage[], opts: AIOptions): Promise<Provi
       return { content, provider: `gemini:${model}`, latencyMs };
     } catch (e: unknown) {
       lastError = e instanceof Error ? e.message : String(e);
-      console.warn(`[AI] Gemini ${model} failed →`, lastError.slice(0, 120));
+      console.warn(`[AI] Gemini ${model} failed →`, lastError.slice(0, 140));
     }
   }
 
-  recordHealth('gemini', false, Date.now() - start, lastError);
-  throw new Error(`Gemini exhaustive failure: ${lastError}`);
+  recordHealth('gemini', false, Date.now() - start, lastError, lastStatus);
+  throw new Error(`Gemini failed: ${lastError}`);
+}
+
+// ─── OPENAI (Tertiary Backup) ─────────────────────────────────────
+async function callOpenAI(messages: AIMessage[], opts: AIOptions): Promise<ProviderResult> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new Error('OPENAI_API_KEY not configured');
+
+  const start = Date.now();
+  let lastStatus = 0;
+  try {
+    const body: Record<string, unknown> = {
+      model: 'gpt-4o-mini',
+      messages,
+      temperature: opts.temperature ?? 0.7,
+      max_tokens: opts.maxTokens ?? 2048,
+      ...(opts.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+    };
+
+    const res = await fetchWithTimeout(
+      'https://api.openai.com/v1/chat/completions',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify(body),
+      },
+      opts.timeoutMs ?? 18_000
+    );
+
+    lastStatus = res.status;
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(`OpenAI ${res.status}: ${err.slice(0, 200)}`);
+    }
+
+    const data = await res.json();
+    const content = data.choices?.[0]?.message?.content;
+    if (!content) throw new Error('OpenAI returned empty content');
+    const latencyMs = Date.now() - start;
+    recordHealth('openai', true, latencyMs);
+    return { content, provider: 'openai:gpt-4o-mini', latencyMs };
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    recordHealth('openai', false, Date.now() - start, msg, lastStatus);
+    throw new Error(`OpenAI failed: ${msg}`);
+  }
 }
 
 // ─── OPENROUTER (Fallback) ────────────────────────────────────────
@@ -217,11 +302,11 @@ async function callOpenRouter(messages: AIMessage[], opts: AIOptions): Promise<P
     'meta-llama/llama-3.3-70b-instruct:free',
     'qwen/qwen-2.5-72b-instruct:free',
     'openai/gpt-4o-mini',
-    'meta-llama/llama-3.3-70b-instruct',
     'anthropic/claude-3-haiku',
   ];
 
   let lastError = '';
+  let lastStatus = 0;
   const start = Date.now();
   const referer = getCanonicalOrigin();
 
@@ -247,12 +332,13 @@ async function callOpenRouter(messages: AIMessage[], opts: AIOptions): Promise<P
           },
           body: JSON.stringify(body),
         },
-        opts.timeoutMs ?? 45_000
+        opts.timeoutMs ?? 18_000
       );
 
+      lastStatus = res.status;
       if (!res.ok) {
         const err = await res.text();
-        throw new Error(`${model} ${res.status}: ${err.slice(0, 100)}`);
+        throw new Error(`${model} ${res.status}: ${err.slice(0, 120)}`);
       }
 
       const data = await res.json();
@@ -263,20 +349,16 @@ async function callOpenRouter(messages: AIMessage[], opts: AIOptions): Promise<P
       return { content, provider: `openrouter:${model}`, latencyMs };
     } catch (e: unknown) {
       lastError = e instanceof Error ? e.message : String(e);
-      console.warn(`[AI] OpenRouter ${model} failed →`, lastError.slice(0, 120));
+      console.warn(`[AI] OpenRouter ${model} failed →`, lastError.slice(0, 140));
     }
   }
 
-  recordHealth('openrouter', false, Date.now() - start, lastError);
-  throw new Error(`OpenRouter exhaustive failure: ${lastError}`);
+  recordHealth('openrouter', false, Date.now() - start, lastError, lastStatus);
+  throw new Error(`OpenRouter failed: ${lastError}`);
 }
 
-// ─── MAIN: Multi-Provider Gateway (Groq -> Gemini -> OpenRouter) ──
-export async function callAI(
-  messages: AIMessage[],
-  opts: AIOptions = {}
-): Promise<ProviderResult> {
-  // Sanitize prompt messages to strip null/invisible control chars
+// ─── MAIN: 4-Provider Fast Fallback (Groq → Gemini → OpenAI → OpenRouter) ──
+export async function callAI(messages: AIMessage[], opts: AIOptions = {}): Promise<ProviderResult> {
   const safeMessages: AIMessage[] = messages.map((m) => ({
     role: m.role,
     content: sanitizePromptInput(m.content, m.role === 'system' ? 12_000 : 16_000),
@@ -299,6 +381,7 @@ export async function callAI(
   const providers = [
     { name: 'Groq', fn: () => callGroq(safeMessages, opts) },
     { name: 'Gemini', fn: () => callGemini(safeMessages, opts) },
+    { name: 'OpenAI', fn: () => callOpenAI(safeMessages, opts) },
     { name: 'OpenRouter', fn: () => callOpenRouter(safeMessages, opts) },
   ];
 
@@ -310,18 +393,13 @@ export async function callAI(
       }
       return result;
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      errors.push(`${p.name}: ${msg}`);
+      errors.push(`${p.name}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
   throw new Error(`All AI providers failed:\n${errors.join('\n')}`);
 }
 
-/**
- * Safely parse JSON from an AI response.
- * Strips markdown fences that some models add.
- */
 export function parseJSON<T>(raw: string): T {
   let cleaned = raw.trim();
   if (cleaned.startsWith('```')) {

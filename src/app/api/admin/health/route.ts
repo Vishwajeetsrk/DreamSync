@@ -128,10 +128,34 @@ export async function GET(req: NextRequest) {
       severity: 'CRITICAL',
       service: 'AI Gateway',
       title: 'No AI provider keys configured',
-      cause: 'GROQ_API_KEY, GOOGLE_API_KEY, and OPENROUTER_API_KEY are all missing.',
+      cause: 'GROQ_API_KEY, GOOGLE_API_KEY, OPENAI_API_KEY, and OPENROUTER_API_KEY are all missing.',
       impact: 'All AI features (Resume, ATS, Roadmap, Ikigai, Agent, Serenity) are offline.',
-      remediation: 'Configure at least one primary provider key (GROQ_API_KEY recommended).',
+      remediation: 'Configure at least one primary provider key (GROQ_API_KEY or GOOGLE_API_KEY recommended).',
     });
+  } else {
+    for (const p of aiProviders) {
+      if (p.quotaAlert || p.rateLimitedCount > 0) {
+        issues.push({
+          id: `ai-quota-${p.name}`,
+          severity: 'HIGH',
+          service: `AI Provider (${p.name})`,
+          title: `${p.name.toUpperCase()} hit rate/quota limit (${p.rateLimitedCount}x)`,
+          cause: p.lastError || 'HTTP 429 / quota exhausted',
+          impact: `Traffic automatically fails over to the next provider, which may add latency.`,
+          remediation: `Upgrade quota or rotate the API key for ${p.name.toUpperCase()} in Vercel env vars.`,
+        });
+      } else if (p.configured && p.lastOk === false && p.lastError) {
+        issues.push({
+          id: `ai-error-${p.name}`,
+          severity: 'HIGH',
+          service: `AI Provider (${p.name})`,
+          title: `${p.name.toUpperCase()} last call failed`,
+          cause: p.lastError,
+          impact: `Failover handled by remaining providers (${configuredAI.length} configured).`,
+          remediation: `Verify API key validity and model access for ${p.name.toUpperCase()}.`,
+        });
+      }
+    }
   }
 
   const resendConnector = connectors.find((c) => c.id === 'email-resend');

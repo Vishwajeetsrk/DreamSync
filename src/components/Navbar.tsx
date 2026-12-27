@@ -161,7 +161,7 @@ export default function Navbar() {
                              <Settings className="w-4 h-4 text-stone-400" /> Account Settings
                           </Link>
 
-                          {(userData?.role === 'admin' || userData?.role === 'super_admin') && (
+                          {(userData?.role === 'admin' || userData?.role === 'super_admin' || user?.email?.toLowerCase() === 'vishwajeetsrk@gmail.com') && (
                             <Link
                               href="/admin"
                               onClick={() => setIsProfileOpen(false)}
