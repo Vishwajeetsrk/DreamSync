@@ -23,6 +23,7 @@ export interface ChatMessage {
   userAvatar?: string | null;
   isAdmin?: boolean;
   text: string;
+  gifUrl?: string | null;
   replyToId?: string | null;
   replyPreview?: string | null;
   replyAuthor?: string | null;
@@ -77,6 +78,7 @@ export async function addChatMessage(input: {
   userAvatar?: string | null;
   isAdmin?: boolean;
   text: string;
+  gifUrl?: string | null;
   replyToId?: string | null;
 }): Promise<ChatMessage> {
   const raw = await readRaw();
@@ -88,7 +90,7 @@ export async function addChatMessage(input: {
   if (input.replyToId) {
     const target = active.find((m) => m.id === input.replyToId);
     if (target) {
-      replyPreview = target.text.slice(0, 90);
+      replyPreview = (target.text || (target.gifUrl ? 'GIF' : '')).slice(0, 90);
       replyAuthor = target.userName;
     }
   }
@@ -100,6 +102,7 @@ export async function addChatMessage(input: {
     userAvatar: input.userAvatar || null,
     isAdmin: Boolean(input.isAdmin),
     text: input.text.trim(),
+    gifUrl: input.gifUrl || null,
     replyToId: input.replyToId || null,
     replyPreview,
     replyAuthor,
@@ -118,7 +121,8 @@ export async function toggleChatReaction(
   emoji: string,
   userId: string
 ): Promise<ChatMessage | null> {
-  if (!ALLOWED_EMOJIS.includes(emoji)) return null;
+  const cleanEmoji = emoji.trim();
+  if (!cleanEmoji || cleanEmoji.length > 16) return null;
   const raw = await readRaw();
   const { active } = pruneExpired(raw);
 

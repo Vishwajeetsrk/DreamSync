@@ -16,22 +16,62 @@ import { moderateCommunityMessage } from '@/lib/community-moderation';
 
 export const dynamic = 'force-dynamic';
 
-const PostMessageSchema = z.object({
-  text: z.string().trim().min(1, 'Message cannot be empty').max(500, 'Max 500 characters per message'),
-  replyToId: z.string().max(100).optional().nullable(),
-  userAvatar: z
-    .string()
-    .max(500)
-    .refine((v) => v.startsWith('https://') || v.startsWith('http://') || v.startsWith('/'), 'Invalid avatar URL')
-    .optional()
-    .nullable(),
-});
+const ALLOWED_GIF_HOSTS = [
+  'media.giphy.com',
+  'i.giphy.com',
+  'media0.giphy.com',
+  'media1.giphy.com',
+  'media2.giphy.com',
+  'media3.giphy.com',
+  'media4.giphy.com',
+  'media.tenor.com',
+  'c.tenor.com',
+  'media1.tenor.com',
+];
+
+function isSafeGifUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+    return (
+      ALLOWED_GIF_HOSTS.includes(host) ||
+      path.endsWith('.gif') ||
+      path.endsWith('.webp')
+    );
+  } catch {
+    return false;
+  }
+}
+
+const PostMessageSchema = z
+  .object({
+    text: z.string().trim().max(500, 'Max 500 characters per message').optional().default(''),
+    gifUrl: z
+      .string()
+      .trim()
+      .max(600)
+      .refine((v) => v === '' || isSafeGifUrl(v), 'Only safe https:// GIF URLs (Giphy/Tenor/.gif) are allowed')
+      .optional()
+      .nullable(),
+    replyToId: z.string().max(100).optional().nullable(),
+    userAvatar: z
+      .string()
+      .max(500)
+      .refine((v) => v.startsWith('https://') || v.startsWith('http://') || v.startsWith('/'), 'Invalid avatar URL')
+      .optional()
+      .nullable(),
+  })
+  .refine((d) => d.text.length > 0 || Boolean(d.gifUrl), {
+    message: 'Message or GIF cannot be empty',
+  });
 
 const PatchSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('react'),
     messageId: z.string().min(1).max(100),
-    emoji: z.string().refine((e) => ALLOWED_EMOJIS.includes(e), 'Unsupported reaction emoji'),
+    emoji: z.string().trim().min(1).max(16, 'Invalid reaction emoji'),
   }),
   z.object({
     action: z.literal('pin'),
@@ -91,12 +131,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const moderation = moderateCommunityMessage(parsed.data.text);
-    if (!moderation.allowed) {
-      return NextResponse.json(
-        { error: moderation.reason || 'Message blocked by community safety rules.', category: moderation.category },
-        { status: 400 }
-      );
+    if (parsed.data.text) {
+      const moderation = moderateCommunityMessage(parsed.data.text);
+      if (!moderation.allowed) {
+        return NextResponse.json(
+          { error: moderation.reason || 'Message blocked by community safety rules.', category: moderation.category },
+          { status: 400 }
+        );
+      }
     }
 
     lastPostByUser.set(auth.caller.uid, now);
@@ -106,6 +148,7 @@ export async function POST(req: NextRequest) {
       userAvatar: parsed.data.userAvatar || null,
       isAdmin,
       text: parsed.data.text,
+      gifUrl: parsed.data.gifUrl || null,
       replyToId: parsed.data.replyToId || null,
     });
 

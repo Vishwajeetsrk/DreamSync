@@ -6,10 +6,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Clock,
   EyeOff,
+  Image as ImageIcon,
   Loader2,
   MessageCircle,
   Pin,
+  Plus,
   Reply,
+  Search,
   Send,
   ShieldCheck,
   Smile,
@@ -20,6 +23,7 @@ import { useAuth } from '@/context/AuthContext';
 import { auth } from '@/lib/firebase';
 import type { ChatMessage } from '@/lib/community-chat-store';
 import { moderateCommunityMessage } from '@/lib/community-moderation';
+import { ALL_EMOJIS, EMOJI_CATEGORIES } from '@/lib/emoji-data';
 
 const REACTION_OPTIONS = [
   { emoji: '❤️', label: 'Love', activeClass: 'bg-rose-50 border-rose-200 text-rose-600' },
@@ -30,11 +34,12 @@ const REACTION_OPTIONS = [
   { emoji: '💡', label: 'Idea', activeClass: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
 ] as const;
 
-const QUICK_EMOJIS = [
-  '😊', '🙌', '🎉', '🔥', '🚀', '💡', '❤️', '👏',
-  '💪', '✨', '🎯', '📚', '💼', '🧠', '😂', '🤝',
-  '🌟', '🥳', '✅', '🙏', '😎', '💻', '📝', '🏆',
-];
+interface GifItem {
+  id: string;
+  title: string;
+  url: string;
+  previewUrl: string;
+}
 
 function formatTimeLeft(expiresAt: number): string {
   const diff = Math.max(0, expiresAt - Date.now());
@@ -59,9 +64,40 @@ export default function CommunityChat() {
   const [error, setError] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [pickerTab, setPickerTab] = useState<'emoji' | 'gif'>('emoji');
+  const [emojiCat, setEmojiCat] = useState<string>('smileys');
+  const [gifUrl, setGifUrl] = useState<string | null>(null);
+  const [gifUrlInput, setGifUrlInput] = useState('');
+  const [gifSearch, setGifSearch] = useState('');
+  const [gifResults, setGifResults] = useState<GifItem[]>([]);
+  const [gifConfigured, setGifConfigured] = useState<boolean | null>(null);
+  const [gifLoading, setGifLoading] = useState(false);
   const [reactPickerFor, setReactPickerFor] = useState<string | null>(null);
+  const [reactFullEmojiFor, setReactFullEmojiFor] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const loadGifs = useCallback(async (query: string) => {
+    setGifLoading(true);
+    try {
+      const res = await fetch(`/api/community/gifs?q=${encodeURIComponent(query)}`, { cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      if (data) {
+        setGifConfigured(Boolean(data.configured));
+        setGifResults(Array.isArray(data.gifs) ? data.gifs : []);
+      }
+    } catch {
+      setGifResults([]);
+    } finally {
+      setGifLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (showEmojiPicker && pickerTab === 'gif' && gifConfigured === null) {
+      loadGifs('');
+    }
+  }, [showEmojiPicker, pickerTab, gifConfigured, loadGifs]);
 
   const userId = user?.uid || (user as { id?: string } | null)?.id || '';
 
@@ -118,12 +154,14 @@ export default function CommunityChat() {
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const trimmed = text.trim();
-    if (!trimmed || !user || sending) return;
+    if ((!trimmed && !gifUrl) || !user || sending) return;
 
-    const moderation = moderateCommunityMessage(trimmed);
-    if (!moderation.allowed) {
-      setError(moderation.reason || 'Message blocked by community safety rules.');
-      return;
+    if (trimmed) {
+      const moderation = moderateCommunityMessage(trimmed);
+      if (!moderation.allowed) {
+        setError(moderation.reason || 'Message blocked by community safety rules.');
+        return;
+      }
     }
 
     setSending(true);
@@ -139,6 +177,7 @@ export default function CommunityChat() {
         headers: await getAuthHeaders(),
         body: JSON.stringify({
           text: trimmed,
+          gifUrl: gifUrl || null,
           replyToId: replyTo?.id || null,
           userAvatar: safeAvatar,
         }),
@@ -150,6 +189,7 @@ export default function CommunityChat() {
       }
       setMessages((prev) => [...prev, data.message]);
       setText('');
+      setGifUrl(null);
       setReplyTo(null);
       setShowEmojiPicker(false);
       requestAnimationFrame(() => {
@@ -360,15 +400,28 @@ export default function CommunityChat() {
                       </div>
                     )}
 
-                    <div
-                      className={`inline-block max-w-full rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-xs border ${
-                        isMine
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-stone-800 border-stone-200/80'
-                      }`}
-                    >
-                      {m.text}
-                    </div>
+                    {m.text && (
+                      <div
+                        className={`inline-block max-w-full rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-xs border ${
+                          isMine
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-white text-stone-800 border-stone-200/80'
+                        }`}
+                      >
+                        {m.text}
+                      </div>
+                    )}
+
+                    {m.gifUrl && (
+                      <div className="mt-1">
+                        <img
+                          src={m.gifUrl}
+                          alt="Community GIF"
+                          loading="lazy"
+                          className="max-w-[260px] w-full rounded-2xl border border-stone-200 shadow-xs object-cover"
+                        />
+                      </div>
+                    )}
 
                     {/* Reactions + Actions Row */}
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -430,6 +483,41 @@ export default function CommunityChat() {
                                 >
                                   {r.emoji}
                                 </motion.button>
+                              ))}
+                              <button
+                                type="button"
+                                title="More emojis"
+                                onClick={() => {
+                                  setReactPickerFor(null);
+                                  setReactFullEmojiFor(reactFullEmojiFor === m.id ? null : m.id);
+                                }}
+                                className="h-6 w-6 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                        <AnimatePresence>
+                          {reactFullEmojiFor === m.id && (
+                            <motion.div
+                              initial={{ opacity: 0, scale: 0.9, y: 4 }}
+                              animate={{ opacity: 1, scale: 1, y: 0 }}
+                              exit={{ opacity: 0, scale: 0.9, y: 4 }}
+                              className="absolute left-0 bottom-8 z-30 w-64 max-h-48 overflow-y-auto rounded-2xl border border-stone-200 bg-white p-2 shadow-xl grid grid-cols-7 gap-0.5"
+                            >
+                              {ALL_EMOJIS.map((em) => (
+                                <button
+                                  key={em}
+                                  type="button"
+                                  onClick={() => {
+                                    setReactFullEmojiFor(null);
+                                    handleReact(m.id, em);
+                                  }}
+                                  className="h-8 w-8 rounded-lg hover:bg-stone-100 text-base flex items-center justify-center"
+                                >
+                                  {em}
+                                </button>
                               ))}
                             </motion.div>
                           )}
@@ -499,40 +587,188 @@ export default function CommunityChat() {
           </div>
         )}
 
+        {gifUrl && (
+          <div className="flex items-center gap-3 rounded-2xl bg-indigo-50 border border-indigo-100 p-2">
+            <img src={gifUrl} alt="Selected GIF" className="h-14 w-20 rounded-xl object-cover border border-indigo-200" />
+            <span className="text-xs font-bold text-indigo-700 flex-1">GIF attached</span>
+            <button type="button" onClick={() => setGifUrl(null)} aria-label="Remove GIF" className="p-1.5 text-indigo-600 hover:bg-indigo-100 rounded-lg">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
         {user ? (
           <form onSubmit={handleSend} className="relative flex items-end gap-2">
-            <div className="relative">
+            <div className="relative flex gap-1.5">
               <button
                 type="button"
-                onClick={() => setShowEmojiPicker((v) => !v)}
-                aria-label="Insert emoji"
+                onClick={() => {
+                  setPickerTab('emoji');
+                  setShowEmojiPicker((v) => !v || pickerTab !== 'emoji');
+                }}
+                aria-label="Open emoji picker"
                 className="h-11 w-11 rounded-2xl border border-stone-200 bg-stone-50 text-stone-500 hover:text-blue-600 hover:border-blue-200 flex items-center justify-center transition"
               >
                 <Smile className="h-5 w-5" />
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPickerTab('gif');
+                  setShowEmojiPicker((v) => !v || pickerTab !== 'gif');
+                }}
+                aria-label="Open GIF picker"
+                className="h-11 px-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-[11px] font-extrabold text-stone-600 hover:text-indigo-600 hover:border-indigo-200 flex items-center justify-center gap-1 transition"
+              >
+                <ImageIcon className="h-4 w-4" /> GIF
+              </button>
               <AnimatePresence>
                 {showEmojiPicker && (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.9, y: 6 }}
+                    initial={{ opacity: 0, scale: 0.92, y: 6 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9, y: 6 }}
-                    className="absolute left-0 bottom-14 z-30 w-64 rounded-2xl border border-stone-200 bg-white p-2.5 shadow-xl grid grid-cols-6 gap-1"
+                    exit={{ opacity: 0, scale: 0.92, y: 6 }}
+                    className="absolute left-0 bottom-14 z-30 w-[300px] sm:w-[340px] rounded-2xl border border-stone-200 bg-white shadow-2xl overflow-hidden"
                   >
-                    {QUICK_EMOJIS.map((em) => (
-                      <motion.button
-                        key={em}
-                        type="button"
-                        whileHover={{ scale: 1.25 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={() => {
-                          setText((t) => (t + em).slice(0, 500));
-                          setShowEmojiPicker(false);
-                        }}
-                        className="h-9 w-9 rounded-xl hover:bg-stone-100 text-lg flex items-center justify-center"
-                      >
-                        {em}
-                      </motion.button>
-                    ))}
+                    {/* Header tabs */}
+                    <div className="flex items-center justify-between border-b border-stone-100 px-2.5 py-2 bg-stone-50/70">
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setPickerTab('emoji')}
+                          className={`rounded-lg px-3 py-1 text-xs font-bold ${pickerTab === 'emoji' ? 'bg-blue-600 text-white' : 'text-stone-600 hover:bg-stone-200/70'}`}
+                        >
+                          Emojis
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPickerTab('gif')}
+                          className={`rounded-lg px-3 py-1 text-xs font-bold ${pickerTab === 'gif' ? 'bg-indigo-600 text-white' : 'text-stone-600 hover:bg-stone-200/70'}`}
+                        >
+                          GIFs
+                        </button>
+                      </div>
+                      <button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Close picker" className="p-1 text-stone-400 hover:text-stone-700">
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    {pickerTab === 'emoji' ? (
+                      <div>
+                        <div className="flex gap-1 overflow-x-auto px-2 py-1.5 border-b border-stone-100">
+                          {EMOJI_CATEGORIES.map((cat) => (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              title={cat.label}
+                              onClick={() => setEmojiCat(cat.id)}
+                              className={`shrink-0 rounded-lg px-2 py-1 text-xs font-bold transition ${
+                                emojiCat === cat.id ? 'bg-blue-50 text-blue-700' : 'text-stone-500 hover:bg-stone-100'
+                              }`}
+                            >
+                              {cat.icon}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="max-h-52 overflow-y-auto p-2 grid grid-cols-7 gap-0.5">
+                          {(EMOJI_CATEGORIES.find((c) => c.id === emojiCat)?.emojis || ALL_EMOJIS).map((em) => (
+                            <motion.button
+                              key={em}
+                              type="button"
+                              whileHover={{ scale: 1.25 }}
+                              whileTap={{ scale: 0.9 }}
+                              onClick={() => setText((t) => (t + em).slice(0, 500))}
+                              className="h-9 w-9 rounded-xl hover:bg-stone-100 text-lg flex items-center justify-center"
+                            >
+                              {em}
+                            </motion.button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-2.5 space-y-2.5">
+                        {/* Live search if GIPHY/TENOR key set */}
+                        <div className="flex gap-1.5">
+                          <div className="relative flex-1">
+                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400" />
+                            <input
+                              type="text"
+                              value={gifSearch}
+                              onChange={(e) => setGifSearch(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  loadGifs(gifSearch);
+                                }
+                              }}
+                              placeholder="Search GIFs..."
+                              className="w-full rounded-xl border border-stone-200 pl-8 pr-2 py-1.5 text-xs focus:outline-none focus:border-indigo-400"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => loadGifs(gifSearch)}
+                            className="rounded-xl bg-indigo-600 text-white px-2.5 py-1.5 text-xs font-bold"
+                          >
+                            Go
+                          </button>
+                        </div>
+
+                        {gifLoading ? (
+                          <div className="flex items-center justify-center py-6 text-stone-400 gap-2 text-xs">
+                            <Loader2 className="h-4 w-4 animate-spin" /> Loading GIFs...
+                          </div>
+                        ) : gifResults.length > 0 ? (
+                          <div className="max-h-44 overflow-y-auto grid grid-cols-3 gap-1.5">
+                            {gifResults.map((g) => (
+                              <button
+                                key={g.id}
+                                type="button"
+                                onClick={() => {
+                                  setGifUrl(g.url);
+                                  setShowEmojiPicker(false);
+                                }}
+                                className="rounded-xl overflow-hidden border border-stone-200 hover:border-indigo-500 transition aspect-square"
+                              >
+                                <img src={g.previewUrl} alt={g.title} className="w-full h-full object-cover" />
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-stone-500 text-center py-2">
+                            {gifConfigured === false
+                              ? 'Add GIPHY_API_KEY or TENOR_API_KEY in Vercel for live search, or paste any direct Giphy/Tenor GIF link below.'
+                              : 'No GIFs found. Try another search or paste a GIF link below.'}
+                          </p>
+                        )}
+
+                        <div className="border-t border-stone-100 pt-2 flex gap-1.5">
+                          <input
+                            type="url"
+                            value={gifUrlInput}
+                            onChange={(e) => setGifUrlInput(e.target.value)}
+                            placeholder="Paste https://...gif URL"
+                            className="flex-1 rounded-xl border border-stone-200 px-2.5 py-1.5 text-xs focus:outline-none focus:border-indigo-400"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const trimmed = gifUrlInput.trim();
+                              if (!trimmed.startsWith('https://')) {
+                                setError('Please paste a valid https:// GIF URL (Giphy/Tenor/.gif).');
+                                return;
+                              }
+                              setGifUrl(trimmed);
+                              setGifUrlInput('');
+                              setShowEmojiPicker(false);
+                            }}
+                            className="rounded-xl bg-stone-900 text-white px-3 py-1.5 text-xs font-bold"
+                          >
+                            Use
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -554,7 +790,7 @@ export default function CommunityChat() {
 
             <motion.button
               type="submit"
-              disabled={sending || !text.trim()}
+              disabled={sending || (!text.trim() && !gifUrl)}
               whileTap={{ scale: 0.95 }}
               className="h-11 px-4 sm:px-5 rounded-2xl bg-blue-600 text-white font-bold text-xs inline-flex items-center gap-1.5 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition shrink-0"
             >
