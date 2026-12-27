@@ -39,6 +39,7 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
           team: config.team,
           faqs: config.faqs,
           features: config.features,
+          about: config.about,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -61,9 +62,10 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
   ];
 
   const statFields: Array<{ key: keyof SiteConfig['stats']; label: string }> = [
-    { key: 'supportLocations', label: 'Support Locations' },
+    { key: 'supportLocations', label: 'Cities Reached / Support Locations' },
     { key: 'happyStudents', label: 'Happy Students (blank = live DB)' },
-    { key: 'resumesCreated', label: 'Resumes Created (blank = live DB)' },
+    { key: 'resumesCreated', label: 'Resumes Built (blank = live DB)' },
+    { key: 'supportSessions', label: 'Support Sessions' },
     { key: 'activeMembers', label: 'Active Members' },
     { key: 'weeklyActivities', label: 'Weekly Activities' },
     { key: 'successfulPlacements', label: 'Successful Placements' },
@@ -295,6 +297,67 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
                   }))
                 }
                 placeholder="Answer"
+                className="input-field !py-1.5 text-xs"
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* About Page Copy & Support Cards */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <h3 className="font-bold text-sm">About Page Copy &amp; Support Cards</h3>
+        <div className="grid grid-cols-1 gap-3">
+          <input
+            value={config.about.heroTitle}
+            onChange={(e) => setConfig((c) => ({ ...c, about: { ...c.about, heroTitle: e.target.value } }))}
+            placeholder="Hero Title"
+            className="input-field !py-2 text-xs font-bold"
+          />
+          <input
+            value={config.about.heroSubtitle}
+            onChange={(e) => setConfig((c) => ({ ...c, about: { ...c.about, heroSubtitle: e.target.value } }))}
+            placeholder="Hero Subtitle"
+            className="input-field !py-2 text-xs"
+          />
+          <textarea
+            rows={2}
+            value={config.about.heroDescription}
+            onChange={(e) => setConfig((c) => ({ ...c, about: { ...c.about, heroDescription: e.target.value } }))}
+            placeholder="Hero Description"
+            className="input-field !py-2 text-xs"
+          />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+          {config.about.cards.map((card) => (
+            <div key={card.id} className="rounded-xl border border-[var(--border)] p-4 space-y-2">
+              <input
+                value={card.title}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    about: {
+                      ...c.about,
+                      cards: c.about.cards.map((x) => (x.id === card.id ? { ...x, title: e.target.value } : x)),
+                    },
+                  }))
+                }
+                placeholder="Card Title"
+                className="input-field !py-1.5 text-xs font-bold"
+              />
+              <textarea
+                rows={2}
+                value={card.description}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    about: {
+                      ...c.about,
+                      cards: c.about.cards.map((x) => (x.id === card.id ? { ...x, description: e.target.value } : x)),
+                    },
+                  }))
+                }
+                placeholder="Card Description"
                 className="input-field !py-1.5 text-xs"
               />
             </div>

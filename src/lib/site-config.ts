@@ -16,6 +16,22 @@ export interface SiteStatsOverride {
   activeMembers: string;
   weeklyActivities: string;
   successfulPlacements: string;
+  supportSessions: string;
+}
+
+export interface AboutCard {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface AboutContent {
+  heroTitle: string;
+  heroSubtitle: string;
+  heroDescription: string;
+  sectionLabel: string;
+  sectionTitle: string;
+  cards: AboutCard[];
 }
 
 export interface NavVisibility {
@@ -58,6 +74,7 @@ export interface SiteConfig {
   team: TeamMember[];
   faqs: FAQItem[];
   features: FeatureControl[];
+  about: AboutContent;
   updatedAt: string;
 }
 
@@ -71,6 +88,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     activeMembers: '',
     weeklyActivities: '',
     successfulPlacements: '',
+    supportSessions: '1',
   },
   navVisibility: {
     showSupport: true,
@@ -138,6 +156,19 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     { href: '/mental-health', label: 'Mental Health AI', enabled: true, maintenance: false },
     { href: '/documents', label: 'Free Resources', enabled: true, maintenance: false },
   ],
+  about: {
+    heroTitle: 'A safe space to connect, grow & empower your future.',
+    heroSubtitle: 'DreamSync is more than just a platform — it\'s a hub built for individuals who have grown up independently.',
+    heroDescription: 'Join our family-like destination where you can meet mentors, greet friends, and find the tools you need to succeed in your career journey.',
+    sectionLabel: 'How we support you',
+    sectionTitle: 'Resources for Your Journey',
+    cards: [
+      { id: 'ab-1', title: 'Document Support', description: 'Get simple, step-by-step help preparing important ID cards, government forms, and professional papers correctly.' },
+      { id: 'ab-2', title: 'Learning Library', description: 'Access easy-to-follow guides and free learning tools built especially for students starting their career journey.' },
+      { id: 'ab-3', title: 'A Safe Community', description: 'Join a friendly group of peers to chat, share advice, and grow together in a non-judgmental environment.' },
+      { id: 'ab-4', title: 'Career Mentorship', description: 'Participate in live sessions that build your confidence and help you navigate the world of work.' },
+    ],
+  },
   updatedAt: '2026-12-27T00:00:00.000Z',
 };
 
@@ -155,6 +186,7 @@ export async function getSiteConfig(): Promise<SiteConfig> {
       team: Array.isArray(stored.team) && stored.team.length > 0 ? stored.team : DEFAULT_SITE_CONFIG.team,
       faqs: Array.isArray(stored.faqs) && stored.faqs.length > 0 ? stored.faqs : DEFAULT_SITE_CONFIG.faqs,
       features: Array.isArray(stored.features) && stored.features.length > 0 ? stored.features : DEFAULT_SITE_CONFIG.features,
+      about: stored.about?.heroTitle ? { ...DEFAULT_SITE_CONFIG.about, ...stored.about } : DEFAULT_SITE_CONFIG.about,
     };
   }
   return memoryConfig;

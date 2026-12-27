@@ -12,6 +12,7 @@ const SiteConfigSchema = z.object({
     activeMembers: z.string().max(30),
     weeklyActivities: z.string().max(30),
     successfulPlacements: z.string().max(30),
+    supportSessions: z.string().max(30),
   }),
   navVisibility: z.object({
     showSupport: z.boolean(),
@@ -62,6 +63,22 @@ const SiteConfigSchema = z.object({
       })
     )
     .max(30),
+  about: z.object({
+    heroTitle: z.string().min(1).max(200),
+    heroSubtitle: z.string().max(400),
+    heroDescription: z.string().max(800),
+    sectionLabel: z.string().max(80),
+    sectionTitle: z.string().max(120),
+    cards: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(60),
+          title: z.string().min(1).max(100),
+          description: z.string().min(1).max(500),
+        })
+      )
+      .max(12),
+  }),
 });
 
 export async function GET() {
