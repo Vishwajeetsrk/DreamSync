@@ -24,6 +24,7 @@ export async function searchWeb(query: string, limit: number = 5): Promise<Searc
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ q: query, num: limit }),
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!response.ok) throw new Error(`Serper failed: ${response.statusText}`);
