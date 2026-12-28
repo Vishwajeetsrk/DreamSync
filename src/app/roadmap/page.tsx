@@ -22,6 +22,8 @@ import {
 } from '@dev.icons/react';
 import NextBestAction from '@/components/NextBestAction';
 
+const PHASE_EMOJIS = ['🚀', '⚡', '🏗️', '🎯', '🏆', '✨'];
+
 const QUICK_TRACKS = [
   { label: 'Generative AI Engineer', icon: <OpenaiIcon size={16} /> },
   { label: 'Agentic AI Developer', icon: <Langchain size={16} /> },
@@ -44,6 +46,20 @@ export default function Roadmap() {
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState({ role: 'Frontend Developer', experience: 'Beginner', goal: '' });
   const [safetyError, setSafetyError] = useState<{ message: string, alternatives: string[] } | null>(null);
+  const [studyGif, setStudyGif] = useState<string>('');
+  const [funMode, setFunMode] = useState(true);
+
+  const loadStudyGif = async (term: string) => {
+    try {
+      const res = await fetch(`/api/community/gifs?q=${encodeURIComponent(term)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const first = Array.isArray(data?.gifs) ? data.gifs[0]?.url : '';
+      if (first) setStudyGif(first);
+    } catch {
+      // GIFs are optional decoration — ignore errors
+    }
+  };
 
   const toggleStepDone = (idx: number) => {
     setCompletedSteps((prev) => {
@@ -96,6 +112,7 @@ export default function Roadmap() {
       } catch {
         setCompletedSteps({});
       }
+      loadStudyGif('celebration coding level up');
     } catch (err: any) {
       console.error(err);
     } finally {
@@ -108,24 +125,114 @@ export default function Roadmap() {
   const handleDownloadDocx = async () => {
     if (steps.length === 0) return;
 
+    const children: Paragraph[] = [
+      new Paragraph({ text: 'DREAMSYNC CAREER ROADMAP (2026–2027)', heading: HeadingLevel.TITLE }),
+      new Paragraph({ text: `Target Role: ${targetRole || query.role}`, heading: HeadingLevel.HEADING_1 }),
+      new Paragraph({ text: `Experience Level: ${query.experience} | Estimated Duration: ${totalTimeline || '4–6 Months'}` }),
+    ];
+
+    if (globalPrerequisites) {
+      children.push(new Paragraph({ text: 'Prerequisites', heading: HeadingLevel.HEADING_2 }));
+      children.push(new Paragraph({ text: `Education: ${globalPrerequisites.education || 'Flexible'}` }));
+      if (globalPrerequisites.technicalSkills?.length) {
+        children.push(new Paragraph({ text: `Crucial Skills: ${globalPrerequisites.technicalSkills.join(', ')}` }));
+      }
+      if (globalPrerequisites.requiredKnowledge?.length) {
+        children.push(new Paragraph({ text: `Must-Have Knowledge: ${globalPrerequisites.requiredKnowledge.join(', ')}` }));
+      }
+    }
+
+    for (const [idx, step] of steps.entries()) {
+      children.push(new Paragraph({ text: `${idx + 1}. ${step.title} (${step.time})`, heading: HeadingLevel.HEADING_2 }));
+      children.push(new Paragraph({ text: step.desc || '' }));
+      if (step.skillsToLearn?.length) {
+        children.push(new Paragraph({ text: `Skills to Learn: ${step.skillsToLearn.join(', ')}` }));
+      }
+      if (step.build) {
+        children.push(new Paragraph({ text: `Recommended Project: ${step.build}` }));
+      }
+      if (step.studyMaterials?.length) {
+        children.push(new Paragraph({ text: 'Courses & Reading:', heading: HeadingLevel.HEADING_3 }));
+        step.studyMaterials.forEach((m: any) =>
+          children.push(new Paragraph({ text: `• ${m.label} — ${m.url}${m.summary ? ` (${m.summary})` : ''}` }))
+        );
+      }
+      if (step.videoLectures?.length) {
+        children.push(new Paragraph({ text: 'Video Guides:', heading: HeadingLevel.HEADING_3 }));
+        step.videoLectures.forEach((v: any) =>
+          children.push(new Paragraph({ text: `• ${v.label} — ${v.url}${v.summary ? ` (${v.summary})` : ''}` }))
+        );
+      }
+      if (step.preparationTools?.length) {
+        children.push(new Paragraph({ text: `Tools: ${step.preparationTools.map((t: any) => t.label).join(', ')}` }));
+      }
+      if (step.aiTools?.length) {
+        children.push(new Paragraph({ text: `AI Study Aids: ${step.aiTools.map((t: any) => t.label).join(', ')}` }));
+      }
+    }
+
+    if (marketInsights) {
+      children.push(new Paragraph({ text: 'Market Outlook (2026–2027)', heading: HeadingLevel.HEADING_2 }));
+      children.push(new Paragraph({ text: `India Salary: ${marketInsights.salaryIndia || 'N/A'} | Global Ceiling: ${marketInsights.salaryGlobal || 'N/A'} | Demand: ${marketInsights.demandLevel || 'High'}` }));
+    }
+    if (realJobRoles.length > 0) {
+      children.push(new Paragraph({ text: 'Career Variations', heading: HeadingLevel.HEADING_3 }));
+      realJobRoles.forEach((j) =>
+        children.push(new Paragraph({ text: `• ${j.title} @ ${j.companies} — Skills: ${j.skills}` }))
+      );
+    }
+    if (criticalIntelligence) {
+      children.push(new Paragraph({ text: 'Success Advice', heading: HeadingLevel.HEADING_2 }));
+      children.push(new Paragraph({ text: `What Matters Most: ${criticalIntelligence.whatMatters || ''}` }));
+      children.push(new Paragraph({ text: `Mistakes to Avoid: ${criticalIntelligence.mistakesToAvoid || ''}` }));
+      children.push(new Paragraph({ text: `How to Get Hired: ${criticalIntelligence.hiringTips || ''}` }));
+    }
+
     const doc = new Document({
-      sections: [{
-        properties: {},
-        children: [
-          new Paragraph({ text: "DREAMSYNC CAREER ROADMAP", heading: HeadingLevel.TITLE }),
-          new Paragraph({ text: `Target Role: ${targetRole || query.role}`, heading: HeadingLevel.HEADING_1 }),
-          new Paragraph({ text: `Estimated Duration: ${totalTimeline}`, heading: HeadingLevel.HEADING_3 }),
-          ...steps.flatMap((step) => [
-            new Paragraph({ text: `${step.title} (${step.time})`, heading: HeadingLevel.HEADING_2 }),
-            new Paragraph({ text: step.desc }),
-            new Paragraph({ text: `Project: ${step.build || 'N/A'}` })
-          ]),
-        ],
-      }],
+      sections: [{ properties: {}, children }],
     });
 
     const blob = await Packer.toBlob(doc);
     saveAs(blob, `DreamSync_Roadmap_${(targetRole || query.role).replace(/\s+/g, '_')}.docx`);
+  };
+
+  const handleDownloadMarkdown = () => {
+    if (steps.length === 0) return;
+    const lines: string[] = [
+      `# ${targetRole || query.role} — Career Roadmap (2026–2027)`,
+      `> Built with DreamSync · Timeline: **${totalTimeline || '4–6 Months'}** · Level: **${query.experience}**`,
+      '',
+    ];
+    if (globalPrerequisites) {
+      lines.push('## Prerequisites');
+      lines.push(`- **Education:** ${globalPrerequisites.education || 'Flexible'}`);
+      if (globalPrerequisites.technicalSkills?.length) lines.push(`- **Crucial Skills:** ${globalPrerequisites.technicalSkills.join(', ')}`);
+      if (globalPrerequisites.requiredKnowledge?.length) lines.push(`- **Must-Have Knowledge:** ${globalPrerequisites.requiredKnowledge.join(', ')}`);
+      lines.push('');
+    }
+    steps.forEach((s, i) => {
+      lines.push(`## ${completedSteps[i] ? '[x]' : '[ ]'} ${s.title} (${s.time})`);
+      lines.push(s.desc || '');
+      if (s.skillsToLearn?.length) lines.push(`\n**Skills:** ${s.skillsToLearn.join(' · ')}`);
+      if (s.build) lines.push(`\n**Project:** ${s.build}`);
+      if (s.studyMaterials?.length) {
+        lines.push('\n### Courses & Reading');
+        s.studyMaterials.forEach((m: any) => lines.push(`- [${m.label}](${m.url})${m.summary ? ` — ${m.summary}` : ''}`));
+      }
+      if (s.videoLectures?.length) {
+        lines.push('\n### Video Guides');
+        s.videoLectures.forEach((v: any) => lines.push(`- [${v.label}](${v.url})${v.summary ? ` — ${v.summary}` : ''}`));
+      }
+      lines.push('');
+    });
+    if (marketInsights) {
+      lines.push('## Market Outlook');
+      lines.push(`- **India Salary:** ${marketInsights.salaryIndia || 'N/A'}`);
+      lines.push(`- **Global Ceiling:** ${marketInsights.salaryGlobal || 'N/A'}`);
+      lines.push(`- **Demand:** ${marketInsights.demandLevel || 'High'}`);
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    saveAs(blob, `DreamSync_Roadmap_${(targetRole || query.role).replace(/\s+/g, '_')}.md`);
   };
 
   return (
@@ -236,7 +343,49 @@ export default function Roadmap() {
           )}
 
           {steps.length > 0 && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-16">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-12">
+              {/* Print-only Official DreamSync Header */}
+              <div className="hidden print:flex items-center justify-between border-b border-stone-200 pb-4">
+                <img src="/logo/DreamSync-logo-original.png" alt="DreamSync" className="h-9 w-auto object-contain" />
+                <div className="text-right text-xs text-stone-600">
+                  <p className="font-bold text-stone-900">{targetRole || query.role}</p>
+                  <p>{totalTimeline} · {query.experience} · 2026–2027 Guide</p>
+                </div>
+              </div>
+
+              {/* Fun Learning Vibes & GIF Card */}
+              {funMode && (studyGif || progressPct === 100) && (
+                <div className="no-print flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-blue-200 bg-blue-50/50 p-4 sm:p-5">
+                  <div className="flex items-center gap-4">
+                    {studyGif && (
+                      <img
+                        src={studyGif}
+                        alt="Motivational study GIF"
+                        className="h-16 w-24 rounded-2xl object-cover border border-white shadow-sm shrink-0"
+                      />
+                    )}
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-extrabold text-stone-900">
+                        {progressPct === 100
+                          ? '🎉 Legend! You finished every phase!'
+                          : `🚀 ${targetRole || query.role} Mission Unlocked!`}
+                      </p>
+                      <p className="text-xs text-stone-600">
+                        {progressPct === 100
+                          ? 'Time to turn those shipped projects into an ATS-winning resume and land interviews.'
+                          : 'Learn one small chunk a day, build real projects, and tick off phases as you level up! 😎'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFunMode(false)}
+                    className="text-[11px] font-bold text-stone-500 hover:text-stone-800 shrink-0"
+                  >
+                    Hide GIF
+                  </button>
+                </div>
+              )}
               
               {/* Journey Overview */}
               <div className="space-y-5 bg-white p-8 md:p-10 rounded-[2.5rem] border border-stone-100 shadow-sm">
@@ -250,12 +399,15 @@ export default function Roadmap() {
                         <h2 className="text-4xl font-extrabold text-stone-900">{totalTimeline || 'Flexible Pace'}</h2>
                      </div>
                   </div>
-                   <div className="flex flex-wrap gap-4 no-print">
-                      <button onClick={handleDownloadPDF} className="btn-secondary !py-3.5 text-sm flex items-center gap-2">
+                   <div className="flex flex-wrap gap-3 no-print">
+                      <button onClick={handleDownloadPDF} className="btn-secondary !py-3 !px-5 text-xs sm:text-sm flex items-center gap-2">
                          <Download className="w-4 h-4" /> Save as PDF
                       </button>
-                      <button onClick={handleDownloadDocx} className="btn-secondary !py-3.5 text-sm flex items-center gap-2">
+                      <button onClick={handleDownloadDocx} className="btn-secondary !py-3 !px-5 text-xs sm:text-sm flex items-center gap-2">
                          <FileText className="w-4 h-4" /> Save as Word
+                      </button>
+                      <button onClick={handleDownloadMarkdown} className="btn-outline !py-3 !px-5 text-xs sm:text-sm flex items-center gap-2">
+                         <Download className="w-4 h-4" /> Markdown (.md)
                       </button>
                    </div>
                 </div>
@@ -336,8 +488,20 @@ export default function Roadmap() {
                                 {completedSteps[i] ? 'Completed' : 'Mark Complete'}
                               </button>
                             </div>
-                            <h3 className="text-3xl font-extrabold text-stone-900 tracking-tight">{step.title}</h3>
+                            <h3 className="text-3xl font-extrabold text-stone-900 tracking-tight">
+                              <span className="mr-2" aria-hidden="true">{PHASE_EMOJIS[i % PHASE_EMOJIS.length]}</span>
+                              {step.title}
+                            </h3>
                             <p className="text-lg font-medium text-stone-500 leading-relaxed">{step.desc}</p>
+                            {step.skillsToLearn?.length > 0 && (
+                              <div className="flex flex-wrap gap-2 pt-1">
+                                {step.skillsToLearn.map((skill: string) => (
+                                  <span key={skill} className="px-3 py-1 rounded-full border border-stone-200 bg-stone-50 text-xs font-bold text-stone-700">
+                                    {skill}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                          </div>
 
                          {step.build && (
@@ -349,38 +513,76 @@ export default function Roadmap() {
                                <p className="text-stone-700 font-bold leading-relaxed">{step.build}</p>
                             </div>
                          )}
+
+                         {(step.preparationTools?.length > 0 || step.aiTools?.length > 0) && (
+                           <div className="grid sm:grid-cols-2 gap-4">
+                             {step.preparationTools?.length > 0 && (
+                               <div className="p-5 rounded-2xl border border-stone-200 bg-stone-50 space-y-2">
+                                 <p className="text-[10px] font-bold uppercase tracking-widest text-stone-400 flex items-center gap-1.5">
+                                   <Wrench className="w-3.5 h-3.5" /> Industry Tools
+                                 </p>
+                                 <div className="space-y-1.5">
+                                   {step.preparationTools.map((tool: any, tIdx: number) => (
+                                     <a key={tIdx} href={tool.url} target={tool.url.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="block text-xs font-bold text-blue-600 hover:underline">
+                                       {tool.label}
+                                     </a>
+                                   ))}
+                                 </div>
+                               </div>
+                             )}
+                             {step.aiTools?.length > 0 && (
+                               <div className="p-5 rounded-2xl border border-indigo-200 bg-indigo-50/40 space-y-2">
+                                 <p className="text-[10px] font-bold uppercase tracking-widest text-indigo-600 flex items-center gap-1.5">
+                                   <Zap className="w-3.5 h-3.5" /> AI Study Aids
+                                 </p>
+                                 <div className="space-y-1.5">
+                                   {step.aiTools.map((tool: any, tIdx: number) => (
+                                     <a key={tIdx} href={tool.url} target={tool.url.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="block text-xs font-bold text-indigo-700 hover:underline">
+                                       {tool.label}
+                                     </a>
+                                   ))}
+                                 </div>
+                               </div>
+                             )}
+                           </div>
+                         )}
                       </div>
 
                       {/* Resources */}
-                      <div className="lg:col-span-4 space-y-8 lg:border-l lg:border-stone-50 lg:pl-10">
-                         {step.studyMaterials?.slice(0, 1).map((link: any, idx: number) => (
-                           <div key={idx} className="space-y-4">
-                              <h4 className="text-[10px] font-bold text-stone-300 uppercase tracking-widest flex items-center gap-2">
-                                 <Book className="w-4 h-4" /> Top Course
+                      <div className="lg:col-span-4 space-y-6 lg:border-l lg:border-stone-100 lg:pl-8">
+                         {step.studyMaterials?.length > 0 && (
+                           <div className="space-y-3">
+                              <h4 className="text-[10px] font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2">
+                                 <Book className="w-4 h-4 text-blue-600" /> Free Courses &amp; Docs ({step.studyMaterials.length})
                               </h4>
-                              <a href={link.url} target="_blank" rel="noopener noreferrer" className="group block p-6 bg-stone-50 rounded-2xl border border-stone-100 hover:bg-white hover:shadow-xl transition-all">
-                                 <div className="flex justify-between items-start mb-2 gap-2">
-                                    <h5 className="font-bold text-stone-800 group-hover:text-blue-600 transition-colors leading-tight">{link.label}</h5>
-                                    <ExternalLink className="w-4 h-4 text-stone-300 shrink-0" />
-                                 </div>
-                                 <p className="text-[10px] text-stone-400 font-medium leading-relaxed">{link.summary}</p>
-                              </a>
+                              {step.studyMaterials.map((link: any, idx: number) => (
+                                <a key={idx} href={link.url} target={link.url?.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="group block p-4 bg-stone-50 rounded-2xl border border-stone-200 hover:border-blue-300 transition-all">
+                                   <div className="flex justify-between items-start mb-1 gap-2">
+                                      <h5 className="text-sm font-bold text-stone-800 group-hover:text-blue-600 transition-colors leading-tight">{link.label}</h5>
+                                      <ExternalLink className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />
+                                   </div>
+                                   {link.summary && <p className="text-[11px] text-stone-500 leading-relaxed">{link.summary}</p>}
+                                </a>
+                              ))}
                            </div>
-                         ))}
+                         )}
 
-                         {step.videoLectures?.slice(0, 1).map((link: any, idx: number) => (
-                           <div key={idx} className="space-y-4">
-                              <h4 className="text-[10px] font-bold text-stone-300 uppercase tracking-widest flex items-center gap-2">
-                                 <Video className="w-4 h-4" /> Watch & Learn
+                         {step.videoLectures?.length > 0 && (
+                           <div className="space-y-3">
+                              <h4 className="text-[10px] font-bold text-stone-400 uppercase tracking-widest flex items-center gap-2">
+                                 <Video className="w-4 h-4 text-rose-500" /> Watch &amp; Learn ({step.videoLectures.length})
                               </h4>
-                              <a href={link.url} target="_blank" rel="noopener noreferrer" className="group block p-6 bg-stone-50 rounded-2xl border border-stone-100 hover:bg-white hover:shadow-xl transition-all">
-                                 <div className="flex justify-between items-start gap-2">
-                                    <h5 className="font-bold text-stone-800 group-hover:text-rose-500 transition-colors leading-tight">{link.label}</h5>
-                                    <PlayCircle className="w-5 h-5 text-rose-500 shrink-0" />
-                                 </div>
-                              </a>
+                              {step.videoLectures.map((link: any, idx: number) => (
+                                <a key={idx} href={link.url} target="_blank" rel="noopener noreferrer" className="group block p-4 bg-stone-50 rounded-2xl border border-stone-200 hover:border-rose-300 transition-all">
+                                   <div className="flex justify-between items-start gap-2">
+                                      <h5 className="text-sm font-bold text-stone-800 group-hover:text-rose-500 transition-colors leading-tight">{link.label}</h5>
+                                      <PlayCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                                   </div>
+                                   {link.summary && <p className="text-[11px] text-stone-500 leading-relaxed mt-1">{link.summary}</p>}
+                                </a>
+                              ))}
                            </div>
-                         ))}
+                         )}
                       </div>
                     </div>
                   </motion.div>
@@ -472,9 +674,10 @@ export default function Roadmap() {
         @media print {
           .no-print, header, footer { display: none !important; }
           body { background: white !important; color: black !important; }
-          .bg-white { box-shadow: none !important; border: 1px solid #eee !important; }
-          .rounded-[2.5rem], .rounded-[3rem] { border-radius: 1rem !important; }
-          * { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }
+          .bg-white { box-shadow: none !important; border: 1px solid #e5e7eb !important; break-inside: avoid; }
+          .rounded-[2.5rem], .rounded-[3rem] { border-radius: 0.75rem !important; }
+          a { text-decoration: underline; color: #1d4ed8 !important; }
+          * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
       `}</style>
     </div>
