@@ -386,7 +386,85 @@ export default function PortfolioGenerator() {
         }
       }
 
+      // Extract inline <style> blocks into style.css for clean multi-file project structure
+      let extractedCss = '';
+      htmlForZip = htmlForZip.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, (_m, css) => {
+        extractedCss += `${css.trim()}\n\n`;
+        return '';
+      });
+
+      const baseCss = `/* DreamSync Generated Responsive Styles */
+html { scroll-behavior: smooth; }
+* { box-sizing: border-box; }
+body { margin: 0; overflow-x: hidden; }
+.ds-nav { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: rgba(255,255,255,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid #e5e7eb; font-family: system-ui, -apple-system, sans-serif; }
+.ds-brand { font-weight: 800; color: #0f172a; text-decoration: none; font-size: 16px; }
+.ds-links { display: flex; gap: 18px; align-items: center; }
+.ds-links a { color: #334155; text-decoration: none; font-size: 14px; font-weight: 600; }
+.ds-links a:hover { color: #2563eb; }
+.ds-menu-btn { display: none; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ds-footer { margin-top: 48px; padding: 28px 20px; text-align: center; border-top: 1px solid #e5e7eb; background: #f8fafc; font-family: system-ui, -apple-system, sans-serif; font-size: 13px; color: #475569; }
+.ds-top-btn { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: none; background: #2563eb; color: #fff; border: 0; border-radius: 999px; width: 42px; height: 42px; font-size: 18px; cursor: pointer; box-shadow: 0 6px 18px rgba(37,99,235,0.3); }
+@media (max-width: 720px) {
+  .ds-menu-btn { display: inline-flex; }
+  .ds-links { display: none; position: absolute; top: 56px; left: 0; right: 0; flex-direction: column; background: #ffffff; padding: 14px 20px; border-bottom: 1px solid #e5e7eb; box-shadow: 0 10px 24px rgba(0,0,0,0.08); }
+  .ds-links.open { display: flex; }
+}
+${extractedCss}`;
+
+      const scriptJs = `// DreamSync Generated Interactive Navigation & UI Script
+(function () {
+  var menuBtn = document.getElementById('dsMenuBtn');
+  var navLinks = document.getElementById('dsNavLinks');
+  var topBtn = document.getElementById('dsTopBtn');
+  var yearEl = document.getElementById('dsYear');
+
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+  if (menuBtn && navLinks) {
+    menuBtn.addEventListener('click', function () {
+      var isOpen = navLinks.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    navLinks.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('click', function () {
+        navLinks.classList.remove('open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
+  if (topBtn) {
+    window.addEventListener('scroll', function () {
+      topBtn.style.display = window.scrollY > 260 ? 'inline-flex' : 'none';
+      topBtn.style.alignItems = 'center';
+      topBtn.style.justifyContent = 'center';
+    });
+    topBtn.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+})();
+`;
+
+      const safeBrand = (fullName || 'My Portfolio').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const navMarkup = `<nav class="ds-nav" aria-label="Portfolio navigation"><a class="ds-brand" href="#top">${safeBrand}</a><button type="button" id="dsMenuBtn" class="ds-menu-btn" aria-label="Toggle menu" aria-expanded="false">☰ Menu</button><div id="dsNavLinks" class="ds-links"><a href="#top">Home</a>${linkedin ? `<a href="${linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a>` : ''}${github ? `<a href="${github}" target="_blank" rel="noopener noreferrer">GitHub</a>` : ''}${email ? `<a href="mailto:${email}">Contact</a>` : ''}</div></nav>`;
+      const footerMarkup = `<footer class="ds-footer"><p>© <span id="dsYear"></span> ${safeBrand} · Built free with <a href="https://dreamssync.vercel.app" target="_blank" rel="noopener noreferrer" style="color:#2563eb;font-weight:700;text-decoration:none;">DreamSync</a></p></footer><button type="button" id="dsTopBtn" class="ds-top-btn" aria-label="Back to top">↑</button>`;
+
+      // Inject stylesheet + script + responsive nav + footer cleanly
+      if (/<\/head>/i.test(htmlForZip)) {
+        htmlForZip = htmlForZip.replace(/<\/head>/i, '  <link rel="stylesheet" href="./style.css" />\n  <script src="./script.js" defer></script>\n</head>');
+      }
+      if (/<body[^>]*>/i.test(htmlForZip)) {
+        htmlForZip = htmlForZip.replace(/<body[^>]*>/i, (m) => `${m}\n<div id="top"></div>\n${navMarkup}\n`);
+      }
+      if (/<\/body>/i.test(htmlForZip)) {
+        htmlForZip = htmlForZip.replace(/<\/body>/i, `\n${footerMarkup}\n</body>`);
+      }
+
       root.file('index.html', htmlForZip);
+      root.file('style.css', baseCss);
+      root.file('script.js', scriptJs);
       root.folder('data')!.file(
         'portfolio.json',
         JSON.stringify(
@@ -413,7 +491,7 @@ export default function PortfolioGenerator() {
       );
       root.file(
         'README.md',
-        `# ${fullName || 'My Portfolio'}\n\nGenerated with DreamSync Auto Portfolio (https://dreamssync.vercel.app).\n\n## Folder Structure\n- \`index.html\` — Your complete responsive portfolio website\n- \`assets/\` — Your profile and media images\n- \`data/portfolio.json\` — Structured backup of your portfolio details\n\n## Free Hosting\n1. Drag & drop this folder onto **https://app.netlify.com/drop**\n2. Or push to GitHub and deploy free on **https://vercel.com**\n`
+        `# ${fullName || 'My Portfolio'}\n\nBuilt free with **DreamSync Auto Portfolio** (https://dreamssync.vercel.app).\n\n## Folder Structure\n- \`index.html\` — Responsive portfolio with navigation & footer\n- \`style.css\` — Clean desktop & mobile styles\n- \`script.js\` — Mobile menu toggle, smooth scroll, back-to-top, dynamic year\n- \`assets/\` — Your compressed profile & media images\n- \`data/portfolio.json\` — Structured backup of your portfolio details\n\n## How to Go Live (100% Free)\n\n### Option 1: Vercel (Easiest)\n1. Go to https://vercel.com/new and sign in with GitHub or Email.\n2. Upload this folder to a GitHub repo (or drag via Vercel CLI) and click **Deploy**.\n3. Your live \`https://...vercel.app\` link is ready in seconds.\n\n### Option 2: GitHub Pages (Free Forever)\n1. Go to https://github.com/new and create a repository (e.g. \`my-portfolio\`).\n2. Click **Upload files**, drag \`index.html\`, \`style.css\`, \`script.js\`, and \`assets/\` in, then click **Commit changes**.\n3. Open **Settings → Pages → Source: Deploy from a branch → main → Save**.\n4. Your site goes live at \`https://<username>.github.io/my-portfolio/\`.\n\n### Option 3: Netlify Drop (Fastest — 10 Seconds)\n1. Extract this ZIP folder.\n2. Go to https://app.netlify.com/drop.\n3. Drag and drop the extracted folder directly onto the page — live immediately!\n`
       );
 
       const blob = await zip.generateAsync({ type: 'blob' });
@@ -423,7 +501,7 @@ export default function PortfolioGenerator() {
       a.download = `${folderSlug}.zip`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('ZIP folder downloaded!', `${folderSlug}.zip includes index.html, assets/, data/, and README.md`);
+      toast.success('ZIP folder downloaded!', `${folderSlug}.zip includes index.html, style.css, script.js, assets/, and README.md`);
     } catch (err: any) {
       toast.error('ZIP export failed', err?.message || 'Please try Download HTML instead.');
     } finally {
@@ -467,6 +545,65 @@ export default function PortfolioGenerator() {
             </div>
           </div>
         </motion.div>
+
+        {/* How to Go Live — Step-by-Step Free Deploy Guide */}
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900">How to go live (100% Free)</h3>
+            <p className="text-xs sm:text-sm text-stone-500">
+              Your ZIP includes <code className="bg-stone-100 px-1.5 py-0.5 rounded font-semibold">index.html</code>, <code className="bg-stone-100 px-1.5 py-0.5 rounded font-semibold">style.css</code>, <code className="bg-stone-100 px-1.5 py-0.5 rounded font-semibold">script.js</code>, <code className="bg-stone-100 px-1.5 py-0.5 rounded font-semibold">assets/</code>, and <code className="bg-stone-100 px-1.5 py-0.5 rounded font-semibold">README.md</code>.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-3xl bg-white border border-stone-200 p-6 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between">
+                <h4 className="text-lg font-extrabold text-stone-900">Vercel</h4>
+                <span className="rounded-full bg-blue-50 text-blue-700 px-2.5 py-0.5 text-[10px] font-bold">Easiest</span>
+              </div>
+              <p className="text-xs text-stone-500">The easiest way. Deploy your folder and go live in seconds.</p>
+              <ol className="text-xs text-stone-600 space-y-1.5 list-decimal pl-4">
+                <li>Upload your extracted folder to GitHub.</li>
+                <li>Sign in at <strong>vercel.com/new</strong> and import the repo.</li>
+                <li>Click <strong>Deploy</strong> — share your live link!</li>
+              </ol>
+              <a href="https://vercel.com/new" target="_blank" rel="noopener noreferrer" className="btn-primary w-full !py-2.5 text-xs mt-2">
+                Open Vercel <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <div className="rounded-3xl bg-white border border-stone-200 p-6 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between">
+                <h4 className="text-lg font-extrabold text-stone-900">GitHub Pages</h4>
+                <span className="rounded-full bg-stone-100 text-stone-700 px-2.5 py-0.5 text-[10px] font-bold">Free Forever</span>
+              </div>
+              <p className="text-xs text-stone-500">Host it for free on GitHub Pages and link it to your profile.</p>
+              <ol className="text-xs text-stone-600 space-y-1.5 list-decimal pl-4">
+                <li>Create a new repo at <strong>github.com/new</strong>.</li>
+                <li>Upload all extracted files &amp; commit.</li>
+                <li>Open <strong>Settings → Pages → main → Save</strong>.</li>
+              </ol>
+              <a href="https://github.com/new" target="_blank" rel="noopener noreferrer" className="btn-outline w-full !py-2.5 text-xs mt-2">
+                Open GitHub <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <div className="rounded-3xl bg-white border border-stone-200 p-6 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between">
+                <h4 className="text-lg font-extrabold text-stone-900">Netlify Drop</h4>
+                <span className="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10px] font-bold">10 Seconds</span>
+              </div>
+              <p className="text-xs text-stone-500">Secure and fast hosting — just drag &amp; drop your folder.</p>
+              <ol className="text-xs text-stone-600 space-y-1.5 list-decimal pl-4">
+                <li>Unzip / extract the downloaded folder.</li>
+                <li>Open <strong>app.netlify.com/drop</strong>.</li>
+                <li>Drag the folder onto the page — live instantly!</li>
+              </ol>
+              <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer" className="btn-secondary w-full !py-2.5 text-xs mt-2">
+                Open Netlify <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+        </section>
 
         <AnimatePresence>
           {showPreview && (

@@ -43,7 +43,7 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 md:gap-16">
         {/* Brand Identity */}
         <div className="space-y-5">
-          <Link href="/" className="inline-block transition-transform hover:scale-105">
+          <Link href="/" className="inline-block transition-transform hover:scale-105 ds-logo-frame">
             <Image
               src="/logo/DreamSync-logo-original.png"
               alt="DreamSync Logo"

@@ -11,6 +11,7 @@ import { auth } from '@/lib/firebase';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import { signOut as nextAuthSignOut } from 'next-auth/react';
 import Image from 'next/image';
+import { AnimatedThemeToggler } from '@/components/ui/animated-theme-toggler';
 
 export default function Navbar() {
   const { user, userData } = useAuth();
@@ -93,13 +94,13 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 md:px-8 flex items-center justify-between">
         
         {/* Branding */}
-        <Link href="/" className="shrink-0 transition-transform hover:scale-105 active:scale-95">
+        <Link href="/" className="shrink-0 transition-transform hover:scale-105 active:scale-95 ds-logo-frame inline-flex items-center">
            <Image 
              src="/logo/DreamSync-logo-original.png" 
              alt="DreamSync Logo" 
              width={160} 
              height={40} 
-             className="object-contain w-[130px] md:w-[160px] h-auto"
+             className="object-contain w-[124px] md:w-[155px] h-auto"
              priority 
            />
         </Link>
@@ -138,7 +139,8 @@ export default function Navbar() {
         </div>
 
         {/* User Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <AnimatedThemeToggler />
           {!user ? (
             <div className="flex items-center gap-2">
               <Link href="/login" className="hidden sm:block text-sm font-semibold text-stone-600 hover:text-stone-900 px-4 py-2">
