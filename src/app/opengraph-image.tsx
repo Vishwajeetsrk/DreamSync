@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 
 export const runtime = 'nodejs';
-export const alt = 'DreamSync — AI Career Guidance, Resume Builder & ATS Checker';
+export const alt = 'DreamSync — Free AI Career Guide & Resume Builder';
 export const size = {
   width: 1200,
   height: 630,
@@ -37,17 +37,17 @@ export default async function OpenGraphImage() {
           fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
           position: 'relative',
           overflow: 'hidden',
-          padding: '28px 40px 20px',
+          padding: '26px 40px 18px',
         }}
       >
-        {/* Top Brand Bar: Official DreamSync Logo + Domain Pill */}
+        {/* Top Brand Bar: Official DreamSync Logo (exact 971x257 aspect ratio -> 166x44) + Conversion CTA */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             width: '100%',
-            paddingBottom: '16px',
+            paddingBottom: '14px',
           }}
         >
           <div
@@ -58,14 +58,16 @@ export default async function OpenGraphImage() {
               border: '1px solid #e2e8f0',
               borderRadius: '16px',
               padding: '8px 18px',
-              boxShadow: '0 6px 20px rgba(15, 23, 42, 0.06)',
+              boxShadow: '0 6px 18px rgba(15, 23, 42, 0.06)',
             }}
           >
             {logoDataUrl ? (
               <img
                 src={logoDataUrl}
                 alt="DreamSync"
-                style={{ height: '42px', width: 'auto', objectFit: 'contain' }}
+                width={166}
+                height={44}
+                style={{ width: '166px', height: '44px' }}
               />
             ) : (
               <span style={{ fontSize: '28px', fontWeight: 800, color: '#0f172a' }}>DreamSync</span>
@@ -80,59 +82,62 @@ export default async function OpenGraphImage() {
                 background: '#dbeafe',
                 color: '#1d4ed8',
                 borderRadius: '999px',
-                padding: '8px 18px',
+                padding: '9px 18px',
                 fontSize: '16px',
                 fontWeight: 700,
               }}
             >
-              100% Free AI Career Tools
+              100% Free for Students
             </div>
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                background: '#0f172a',
+                background: '#2563eb',
                 color: '#ffffff',
                 borderRadius: '999px',
-                padding: '8px 18px',
-                fontSize: '16px',
-                fontWeight: 700,
+                padding: '10px 22px',
+                fontSize: '17px',
+                fontWeight: 800,
+                boxShadow: '0 6px 16px rgba(37, 99, 235, 0.28)',
               }}
             >
-              dreamssync.vercel.app
+              Start Free →
             </div>
           </div>
         </div>
 
-        {/* Framed User Showcase Image */}
+        {/* Framed User Showcase Image — shifted cleanly down to hide duplicate pill */}
         <div
           style={{
             display: 'flex',
             flex: 1,
             width: '100%',
-            borderRadius: '24px',
+            borderRadius: '22px',
             overflow: 'hidden',
             border: '1px solid #cbd5e1',
             background: '#ffffff',
-            boxShadow: '0 20px 44px rgba(15, 23, 42, 0.12)',
-            alignItems: 'center',
-            justifyContent: 'center',
+            boxShadow: '0 18px 40px rgba(15, 23, 42, 0.1)',
+            position: 'relative',
           }}
         >
           {previewBgUrl ? (
             <img
               src={previewBgUrl}
               alt="DreamSync AI Career Platform Preview"
+              width={1120}
+              height={586}
               style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                objectPosition: 'center',
+                width: '1120px',
+                height: '586px',
+                position: 'absolute',
+                top: '-74px',
+                left: '0px',
               }}
             />
           ) : (
             <span style={{ fontSize: '36px', fontWeight: 800, color: '#0f172a' }}>
-              DreamSync — AI Career Guidance
+              DreamSync — Free AI Career Guide
             </span>
           )}
         </div>
@@ -144,14 +149,14 @@ export default async function OpenGraphImage() {
             alignItems: 'center',
             justifyContent: 'space-between',
             width: '100%',
-            paddingTop: '14px',
+            paddingTop: '12px',
             fontSize: '16px',
             color: '#475569',
             fontWeight: 600,
           }}
         >
-          <span>Dreams comes together</span>
-          <span>AI Roadmap · Resume Builder · ATS Score · Ikigai · Portfolio · Serenity AI</span>
+          <span style={{ color: '#0f172a', fontWeight: 700 }}>dreamssync.vercel.app</span>
+          <span>AI Roadmap · Resume Builder · ATS Check · Ikigai · Portfolio · Serenity AI</span>
         </div>
       </div>
     ),

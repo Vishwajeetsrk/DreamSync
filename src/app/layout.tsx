@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'DreamSync — AI Career Guidance, Resume Builder & ATS Checker',
+    default: 'DreamSync — Free AI Career Guide & Resume Builder',
     template: '%s | DreamSync',
   },
   icons: {
@@ -59,15 +59,15 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: siteUrl,
     siteName: 'DreamSync',
-    title: 'DreamSync — AI Career Guidance, Resume Builder & ATS Checker',
+    title: 'DreamSync — Free AI Career Guide & Resume Builder',
     description:
-      'Build your career step by step with AI roadmaps, ATS resume scoring, LinkedIn optimization, portfolio generation, and mental wellbeing support.',
+      'Free AI career roadmaps, ATS resume builder, portfolio generator & wellbeing support for Indian students.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'DreamSync — AI Career Guidance, Resume Builder & ATS Checker',
+    title: 'DreamSync — Free AI Career Guide & Resume Builder',
     description:
-      'Build your career step by step with AI roadmaps, ATS resume scoring, web portfolios, and private wellbeing support for Indian students.',
+      'Free AI career roadmaps, ATS resume builder, portfolio generator & wellbeing support for Indian students.',
   },
   robots: {
     index: true,
