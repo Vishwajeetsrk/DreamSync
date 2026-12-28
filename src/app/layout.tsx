@@ -61,13 +61,13 @@ export const metadata: Metadata = {
     siteName: 'DreamSync',
     title: 'DreamSync — Free AI Career Guide & Resume Builder',
     description:
-      'Free AI career roadmaps, ATS resume builder, portfolio generator & wellbeing support for Indian students.',
+      'Free AI career roadmaps, ATS resumes & portfolios for students.',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'DreamSync — Free AI Career Guide & Resume Builder',
     description:
-      'Free AI career roadmaps, ATS resume builder, portfolio generator & wellbeing support for Indian students.',
+      'Free AI career roadmaps, ATS resumes & portfolios for students.',
   },
   robots: {
     index: true,

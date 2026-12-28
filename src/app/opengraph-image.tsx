@@ -22,7 +22,6 @@ function loadDataUrl(relativePath: string, mime: string): string | null {
 
 export default async function OpenGraphImage() {
   const logoDataUrl = loadDataUrl('public/logo/DreamSync-logo-original.png', 'image/png');
-  const previewBgUrl = loadDataUrl('public/social-preview-bg.jpg', 'image/jpeg');
 
   return new ImageResponse(
     (
@@ -32,131 +31,100 @@ export default async function OpenGraphImage() {
           height: '630px',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'space-between',
-          background: 'linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #dbeafe 100%)',
           fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
           position: 'relative',
-          overflow: 'hidden',
-          padding: '26px 40px 18px',
+          padding: '48px',
         }}
       >
-        {/* Top Brand Bar: Official DreamSync Logo (exact 971x257 aspect ratio -> 166x44) + Conversion CTA */}
+        {/* Top subtle eyebrow pill */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            width: '100%',
-            paddingBottom: '14px',
+            background: '#ffffff',
+            border: '1px solid #cbd5e1',
+            color: '#1d4ed8',
+            borderRadius: '999px',
+            padding: '10px 24px',
+            fontSize: '20px',
+            fontWeight: 700,
+            marginBottom: '32px',
           }}
         >
+          100% Free AI Career Platform
+        </div>
+
+        {/* Center Safe Zone (stays 100% crisp even when WhatsApp crops to a small square!) */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: '#ffffff',
+            border: '2px solid #e2e8f0',
+            borderRadius: '36px',
+            padding: '44px 64px',
+            boxShadow: '0 24px 56px rgba(15, 23, 42, 0.1)',
+          }}
+        >
+          {logoDataUrl ? (
+            <img
+              src={logoDataUrl}
+              alt="DreamSync"
+              width={460}
+              height={122}
+              style={{ width: '460px', height: '122px' }}
+            />
+          ) : (
+            <span style={{ fontSize: '64px', fontWeight: 900, color: '#0f172a' }}>DreamSync</span>
+          )}
+
+          <div
+            style={{
+              display: 'flex',
+              fontSize: '26px',
+              fontWeight: 600,
+              color: '#334155',
+              marginTop: '20px',
+              textAlign: 'center',
+            }}
+          >
+            AI Roadmaps · ATS Resumes · Portfolios · Wellbeing
+          </div>
+
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              borderRadius: '16px',
-              padding: '8px 18px',
-              boxShadow: '0 6px 18px rgba(15, 23, 42, 0.06)',
+              background: '#2563eb',
+              color: '#ffffff',
+              borderRadius: '999px',
+              padding: '14px 36px',
+              fontSize: '24px',
+              fontWeight: 800,
+              marginTop: '28px',
             }}
           >
-            {logoDataUrl ? (
-              <img
-                src={logoDataUrl}
-                alt="DreamSync"
-                width={166}
-                height={44}
-                style={{ width: '166px', height: '44px' }}
-              />
-            ) : (
-              <span style={{ fontSize: '28px', fontWeight: 800, color: '#0f172a' }}>DreamSync</span>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: '#dbeafe',
-                color: '#1d4ed8',
-                borderRadius: '999px',
-                padding: '9px 18px',
-                fontSize: '16px',
-                fontWeight: 700,
-              }}
-            >
-              100% Free for Students
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: '#2563eb',
-                color: '#ffffff',
-                borderRadius: '999px',
-                padding: '10px 22px',
-                fontSize: '17px',
-                fontWeight: 800,
-                boxShadow: '0 6px 16px rgba(37, 99, 235, 0.28)',
-              }}
-            >
-              Start Free →
-            </div>
+            Start Free →
           </div>
         </div>
 
-        {/* Framed User Showcase Image — shifted cleanly down to hide duplicate pill */}
-        <div
-          style={{
-            display: 'flex',
-            flex: 1,
-            width: '100%',
-            borderRadius: '22px',
-            overflow: 'hidden',
-            border: '1px solid #cbd5e1',
-            background: '#ffffff',
-            boxShadow: '0 18px 40px rgba(15, 23, 42, 0.1)',
-            position: 'relative',
-          }}
-        >
-          {previewBgUrl ? (
-            <img
-              src={previewBgUrl}
-              alt="DreamSync AI Career Platform Preview"
-              width={1120}
-              height={586}
-              style={{
-                width: '1120px',
-                height: '586px',
-                position: 'absolute',
-                top: '-74px',
-                left: '0px',
-              }}
-            />
-          ) : (
-            <span style={{ fontSize: '36px', fontWeight: 800, color: '#0f172a' }}>
-              DreamSync — Free AI Career Guide
-            </span>
-          )}
-        </div>
-
-        {/* Bottom Caption Strip */}
+        {/* Footer URL */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            width: '100%',
-            paddingTop: '12px',
-            fontSize: '16px',
+            fontSize: '20px',
+            fontWeight: 700,
             color: '#475569',
-            fontWeight: 600,
+            marginTop: '28px',
           }}
         >
-          <span style={{ color: '#0f172a', fontWeight: 700 }}>dreamssync.vercel.app</span>
-          <span>AI Roadmap · Resume Builder · ATS Check · Ikigai · Portfolio · Serenity AI</span>
+          dreamssync.vercel.app
         </div>
       </div>
     ),
