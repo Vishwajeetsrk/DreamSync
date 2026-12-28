@@ -1,6 +1,6 @@
 export type ImagePreset = 'avatar' | 'team' | 'portfolio' | 'hd';
 
-export const MAX_IMAGE_INPUT_BYTES = 15 * 1024 * 1024; // 15 MB raw input accepted before compression
+export const MAX_IMAGE_INPUT_BYTES = 30 * 1024 * 1024; // 30 MB raw camera/phone image auto-compressed in-browser
 export const MAX_PDF_STORAGE_BYTES = 10 * 1024 * 1024; // 10 MB direct to Firebase Storage
 export const MAX_PDF_FALLBACK_BYTES = 3 * 1024 * 1024; // 3 MB (~4 MB base64) safe for serverless fallback
 

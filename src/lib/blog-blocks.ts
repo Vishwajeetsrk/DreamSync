@@ -43,6 +43,10 @@ export interface EditorBlock {
   lineHeight?: string;
   textColor?: string;
   bgColor?: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strikethrough?: boolean;
   /** Heading level 1..6 */
   level?: 1 | 2 | 3 | 4 | 5 | 6;
   /** Lists */
@@ -356,6 +360,12 @@ export function blocksToHtml(blocks: EditorBlock[]): string {
       if (b.fontFamily) styleParts.push(`font-family:${b.fontFamily}`);
       if (b.fontSize) styleParts.push(`font-size:${b.fontSize}`);
       if (b.fontWeight) styleParts.push(`font-weight:${b.fontWeight}`);
+      else if (b.bold) styleParts.push('font-weight:700');
+      if (b.italic) styleParts.push('font-style:italic');
+      const decos: string[] = [];
+      if (b.underline) decos.push('underline');
+      if (b.strikethrough) decos.push('line-through');
+      if (decos.length) styleParts.push(`text-decoration:${decos.join(' ')}`);
       if (b.lineHeight) styleParts.push(`line-height:${b.lineHeight}`);
       if (b.textColor) styleParts.push(`color:${b.textColor}`);
       if (b.bgColor && (b.type === 'paragraph' || b.type === 'heading' || b.type === 'quote')) {

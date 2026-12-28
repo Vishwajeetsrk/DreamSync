@@ -202,12 +202,38 @@ export default function RichBlockEditor({
     setDeleteTargetId(null);
   };
 
-  const applyInlineFormat = (cmd: string, value?: string) => {
-    try {
-      document.execCommand(cmd, false, value);
-    } catch {
-      // safe no-op
+  const applyInlineFormat = (cmd: 'bold' | 'italic' | 'underline' | 'strikeThrough') => {
+    // If the user has an active selection inside a contentEditable, format it inline
+    const sel = typeof window !== 'undefined' ? window.getSelection() : null;
+    const activeEl = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+    if (sel && sel.toString().length > 0 && activeEl?.isContentEditable) {
+      try {
+        document.execCommand(cmd, false);
+        return;
+      } catch {
+        // Fall through to block-level toggle
+      }
     }
+
+    // Block-level toggle works reliably on Paragraph, Heading, and Quote blocks!
+    if (!selectedBlock) return;
+    if (cmd === 'bold') {
+      const nextBold = !selectedBlock.bold;
+      updateBlock(selectedBlock.id, { bold: nextBold, fontWeight: nextBold ? '700' : '' });
+    } else if (cmd === 'italic') {
+      updateBlock(selectedBlock.id, { italic: !selectedBlock.italic });
+    } else if (cmd === 'underline') {
+      updateBlock(selectedBlock.id, { underline: !selectedBlock.underline });
+    } else if (cmd === 'strikeThrough') {
+      updateBlock(selectedBlock.id, { strikethrough: !selectedBlock.strikethrough });
+    }
+  };
+
+  const getTextDecoration = (b: EditorBlock) => {
+    const parts: string[] = [];
+    if (b.underline) parts.push('underline');
+    if (b.strikethrough) parts.push('line-through');
+    return parts.length ? parts.join(' ') : undefined;
   };
 
   const handleDropReorder = (toIdx: number) => {
@@ -272,10 +298,42 @@ export default function RichBlockEditor({
             <Redo2 className="h-4 w-4" />
           </button>
           <span className="h-5 w-px bg-stone-200 mx-0.5 shrink-0" />
-          <button type="button" onClick={() => applyInlineFormat('bold')} title="Bold" aria-label="Bold" className="rounded-lg p-2 text-stone-600 hover:bg-white min-w-[36px] min-h-[36px] flex items-center justify-center"><Bold className="h-4 w-4" /></button>
-          <button type="button" onClick={() => applyInlineFormat('italic')} title="Italic" aria-label="Italic" className="rounded-lg p-2 text-stone-600 hover:bg-white min-w-[36px] min-h-[36px] flex items-center justify-center"><Italic className="h-4 w-4" /></button>
-          <button type="button" onClick={() => applyInlineFormat('underline')} title="Underline" aria-label="Underline" className="rounded-lg p-2 text-stone-600 hover:bg-white min-w-[36px] min-h-[36px] flex items-center justify-center"><Underline className="h-4 w-4" /></button>
-          <button type="button" onClick={() => applyInlineFormat('strikeThrough')} title="Strikethrough" aria-label="Strikethrough" className="hidden sm:flex rounded-lg p-2 text-stone-600 hover:bg-white min-w-[36px] min-h-[36px] items-center justify-center"><Strikethrough className="h-4 w-4" /></button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => applyInlineFormat('bold')}
+            title="Bold"
+            aria-label="Bold"
+            aria-pressed={Boolean(selectedBlock?.bold)}
+            className={`rounded-lg p-2 min-w-[36px] min-h-[36px] flex items-center justify-center transition ${selectedBlock?.bold ? 'bg-blue-100 text-blue-700' : 'text-stone-600 hover:bg-white'}`}
+          ><Bold className="h-4 w-4" /></button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => applyInlineFormat('italic')}
+            title="Italic"
+            aria-label="Italic"
+            aria-pressed={Boolean(selectedBlock?.italic)}
+            className={`rounded-lg p-2 min-w-[36px] min-h-[36px] flex items-center justify-center transition ${selectedBlock?.italic ? 'bg-blue-100 text-blue-700' : 'text-stone-600 hover:bg-white'}`}
+          ><Italic className="h-4 w-4" /></button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => applyInlineFormat('underline')}
+            title="Underline"
+            aria-label="Underline"
+            aria-pressed={Boolean(selectedBlock?.underline)}
+            className={`rounded-lg p-2 min-w-[36px] min-h-[36px] flex items-center justify-center transition ${selectedBlock?.underline ? 'bg-blue-100 text-blue-700' : 'text-stone-600 hover:bg-white'}`}
+          ><Underline className="h-4 w-4" /></button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => applyInlineFormat('strikeThrough')}
+            title="Strikethrough"
+            aria-label="Strikethrough"
+            aria-pressed={Boolean(selectedBlock?.strikethrough)}
+            className={`hidden sm:flex rounded-lg p-2 min-w-[36px] min-h-[36px] items-center justify-center transition ${selectedBlock?.strikethrough ? 'bg-blue-100 text-blue-700' : 'text-stone-600 hover:bg-white'}`}
+          ><Strikethrough className="h-4 w-4" /></button>
           <button type="button" onClick={() => setColorTarget('text')} title="Text Color" aria-label="Text Color" className="rounded-lg p-2 text-stone-600 hover:bg-white min-w-[36px] min-h-[36px] flex items-center justify-center"><Palette className="h-4 w-4" /></button>
           <button type="button" onClick={() => setColorTarget('bg')} title="Highlight Color" aria-label="Highlight Color" className="rounded-lg p-2 text-stone-600 hover:bg-white min-w-[36px] min-h-[36px] flex items-center justify-center"><Highlighter className="h-4 w-4" /></button>
           <button type="button" onClick={() => setShowLink(true)} title="Insert Link" aria-label="Insert Link" className="rounded-lg p-2 text-stone-600 hover:bg-white min-w-[36px] min-h-[36px] flex items-center justify-center"><Link2 className="h-4 w-4" /></button>
@@ -387,7 +445,7 @@ export default function RichBlockEditor({
           </div>
           <button
             type="button"
-            onClick={() => updateBlock(selectedBlock.id, { fontFamily: '', fontSize: '', fontWeight: '', lineHeight: '', textColor: '', bgColor: '', align: 'left' })}
+            onClick={() => updateBlock(selectedBlock.id, { fontFamily: '', fontSize: '', fontWeight: '', lineHeight: '', textColor: '', bgColor: '', align: 'left', bold: false, italic: false, underline: false, strikethrough: false })}
             className="text-[11px] font-bold text-stone-400 hover:text-stone-700"
           >
             Clear Style
@@ -572,6 +630,10 @@ export default function RichBlockEditor({
                       textAlign: block.align || 'left',
                       fontFamily: block.fontFamily || undefined,
                       fontSize: block.fontSize || undefined,
+                      fontWeight: block.fontWeight || (block.bold ? '700' : undefined),
+                      fontStyle: block.italic ? 'italic' : undefined,
+                      textDecoration: getTextDecoration(block),
+                      lineHeight: block.lineHeight || undefined,
                       color: block.textColor || undefined,
                       background: block.bgColor || undefined,
                     }}
@@ -587,6 +649,11 @@ export default function RichBlockEditor({
                     style={{
                       textAlign: block.align || 'left',
                       fontFamily: block.fontFamily || undefined,
+                      fontSize: block.fontSize || undefined,
+                      fontWeight: block.fontWeight || (block.bold === false ? '600' : undefined),
+                      fontStyle: block.italic ? 'italic' : undefined,
+                      textDecoration: getTextDecoration(block),
+                      lineHeight: block.lineHeight || undefined,
                       color: block.textColor || undefined,
                       background: block.bgColor || undefined,
                     }}

@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { compressImage } from '@/lib/media-compress';
+import { compressImage, formatBytes } from '@/lib/media-compress';
+import { useToast } from '@/components/ui/ToastProvider';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Globe, Plus, Trash2, Download, ChevronRight, ChevronLeft,
+  Globe, Plus, Trash2, Download, ChevronRight, ChevronLeft, FolderArchive,
   Sparkles, Monitor, Eye, Code2, Check, ArrowRight, Palette,
   User, Briefcase, BookOpen, FolderKanban, Award,
   Upload, Loader2, Linkedin, Github, ExternalLink, Zap, Layout
@@ -193,6 +194,8 @@ const STEPS = [
 
 // ---------- COMPONENT ----------
 export default function PortfolioGenerator() {
+  const toast = useToast();
+  const [zipBusy, setZipBusy] = useState(false);
   const [step, setStep] = useState(1);
   const [selectedTheme, setSelectedTheme] = useState('minimal-dev');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -244,8 +247,10 @@ export default function PortfolioGenerator() {
     try {
       const result = await compressImage(file, 'portfolio');
       setProfileImage(result.dataUrl);
+      setGenError('');
+      toast.success('Photo added & optimized', `${formatBytes(result.originalBytes)} → ${formatBytes(result.compressedBytes)} (${result.savedPercent}% smaller)`);
     } catch (err: any) {
-      setGenError(err?.message || 'Please upload a valid image (up to 15 MB).');
+      toast.error('Could not add photo', err?.message || 'Please upload a valid image (up to 30 MB).');
     }
   };
 
@@ -354,9 +359,76 @@ export default function PortfolioGenerator() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${fullName || 'portfolio'}.html`;
+    a.download = `${(fullName || 'portfolio').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`;
     a.click();
     URL.revokeObjectURL(url);
+    toast.success('Downloaded index HTML');
+  };
+
+  const handleDownloadZip = async () => {
+    setZipBusy(true);
+    try {
+      const JSZip = (await import('jszip')).default;
+      const zip = new JSZip();
+      const folderSlug = (fullName || 'dreamsync-portfolio').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dreamsync-portfolio';
+      const root = zip.folder(folderSlug)!;
+
+      let htmlForZip = generatedHtml;
+      const assets = root.folder('assets')!;
+
+      // Save profile image inside assets/ if it's a data URL
+      if (profileImage && profileImage.startsWith('data:image/')) {
+        const mimeMatch = profileImage.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+        if (mimeMatch) {
+          const ext = mimeMatch[1] === 'jpeg' ? 'jpg' : mimeMatch[1];
+          assets.file(`profile.${ext}`, mimeMatch[2], { base64: true });
+          htmlForZip = htmlForZip.replaceAll(profileImage, `./assets/profile.${ext}`);
+        }
+      }
+
+      root.file('index.html', htmlForZip);
+      root.folder('data')!.file(
+        'portfolio.json',
+        JSON.stringify(
+          {
+            fullName,
+            targetRole,
+            email,
+            phone,
+            linkedin,
+            github,
+            summary,
+            skills,
+            education,
+            languages,
+            theme: selectedTheme,
+            projects,
+            courses,
+            workExp,
+            generatedAt: new Date().toISOString(),
+          },
+          null,
+          2
+        )
+      );
+      root.file(
+        'README.md',
+        `# ${fullName || 'My Portfolio'}\n\nGenerated with DreamSync Auto Portfolio (https://dreamssync.vercel.app).\n\n## Folder Structure\n- \`index.html\` — Your complete responsive portfolio website\n- \`assets/\` — Your profile and media images\n- \`data/portfolio.json\` — Structured backup of your portfolio details\n\n## Free Hosting\n1. Drag & drop this folder onto **https://app.netlify.com/drop**\n2. Or push to GitHub and deploy free on **https://vercel.com**\n`
+      );
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${folderSlug}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('ZIP folder downloaded!', `${folderSlug}.zip includes index.html, assets/, data/, and README.md`);
+    } catch (err: any) {
+      toast.error('ZIP export failed', err?.message || 'Please try Download HTML instead.');
+    } finally {
+      setZipBusy(false);
+    }
   };
 
   // ---- GENERATED STATE ----
@@ -374,11 +446,19 @@ export default function PortfolioGenerator() {
                 We&apos;ve built a professional website for you. You can download the code and show it to employers right away.
               </p>
             </div>
-            <div className="flex flex-wrap gap-4">
-              <button onClick={handleDownload} className="flex items-center gap-2 px-8 py-4 bg-white text-emerald-700 font-bold rounded-2xl hover:bg-emerald-50 transition-all shadow-lg text-sm">
-                <Download className="w-5 h-5" /> Download Website
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={handleDownloadZip}
+                disabled={zipBusy}
+                className="flex items-center gap-2 px-7 py-4 bg-white text-emerald-700 font-bold rounded-2xl hover:bg-emerald-50 transition-all shadow-lg text-sm disabled:opacity-60"
+              >
+                {zipBusy ? <Loader2 className="w-5 h-5 animate-spin" /> : <FolderArchive className="w-5 h-5" />}
+                {zipBusy ? 'Packing ZIP...' : 'Download ZIP Folder'}
               </button>
-              <button onClick={() => setShowPreview(!showPreview)} className="flex items-center gap-2 px-8 py-4 bg-emerald-700/50 text-white font-bold rounded-2xl border border-emerald-400/30 hover:bg-emerald-700 transition-all text-sm">
+              <button onClick={handleDownload} className="flex items-center gap-2 px-6 py-4 bg-emerald-700/60 text-white font-bold rounded-2xl border border-emerald-400/30 hover:bg-emerald-700 transition-all text-sm">
+                <Download className="w-5 h-5" /> Download HTML
+              </button>
+              <button onClick={() => setShowPreview(!showPreview)} className="flex items-center gap-2 px-6 py-4 bg-emerald-700/40 text-white font-bold rounded-2xl border border-emerald-400/30 hover:bg-emerald-700 transition-all text-sm">
                 <Eye className="w-5 h-5" /> {showPreview ? 'Hide' : 'See'} Live Preview
               </button>
               <button onClick={() => { setGeneratedHtml(''); setStep(1); }} className="text-emerald-100 font-bold hover:underline px-4 text-sm">
