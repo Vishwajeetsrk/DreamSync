@@ -164,7 +164,7 @@ export function DreamSyncSignInCard({
               className="mb-6 rounded-2xl bg-white/90 px-5 py-3 shadow-md border border-white"
             >
               <Image
-                src="/DreamSynclogo.png"
+                src="/logo/DreamSync-logo-original.png"
                 alt="DreamSync Logo"
                 width={150}
                 height={38}
@@ -199,7 +199,7 @@ export function DreamSyncSignInCard({
       <div className="w-full md:w-1/2 p-7 sm:p-10 flex flex-col justify-center bg-white">
         <div className="md:hidden mb-6 flex justify-center">
           <Link href="/">
-            <Image src="/DreamSynclogo.png" alt="DreamSync Logo" width={145} height={36} className="object-contain" priority />
+            <Image src="/logo/DreamSync-logo-original.png" alt="DreamSync Logo" width={145} height={36} className="object-contain" priority />
           </Link>
         </div>
 

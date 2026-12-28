@@ -54,7 +54,7 @@ export default function UpdatePasswordPage() {
         <div className="text-center space-y-6">
             <Link href="/" className="inline-block transition-transform hover:scale-105">
               <Image 
-                src="/DreamSynclogo.png" 
+                src="/logo/DreamSync-logo-original.png" 
                 alt="DreamSync Logo" 
                 width={160} 
                 height={40} 

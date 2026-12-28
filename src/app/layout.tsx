@@ -30,10 +30,15 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/DreamSynclogo.png', type: 'image/png' },
+      { url: '/logo/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/logo/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/logo/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/logo/dreamsync-icon-192x192.png', sizes: '192x192', type: 'image/png' },
     ],
-    shortcut: '/DreamSynclogo.png',
-    apple: '/DreamSynclogo.png',
+    shortcut: '/logo/favicon-32x32.png',
+    apple: [
+      { url: '/logo/dreamsync-icon-180x180.png', sizes: '180x180', type: 'image/png' },
+    ],
   },
   description:
     'AI-powered career guidance, ATS resume builder, career roadmaps, Ikigai discovery, portfolio generation, and wellbeing support for Indian students and youth.',
@@ -59,10 +64,10 @@ export const metadata: Metadata = {
       'Build your career step by step with AI roadmaps, ATS resume scoring, LinkedIn optimization, portfolio generation, and mental wellbeing support.',
     images: [
       {
-        url: '/DreamSynclogo.png',
+        url: '/logo/DreamSync-logo-original.png',
         width: 1200,
         height: 630,
-        alt: 'DreamSync — AI Career Guidance',
+        alt: 'DreamSync — Dreams comes together',
       },
     ],
   },
@@ -71,7 +76,7 @@ export const metadata: Metadata = {
     title: 'DreamSync — AI Career Guidance',
     description:
       'AI-powered career guidance, resume building, ATS checks, and custom roadmaps for Indian students.',
-    images: ['/DreamSynclogo.png'],
+    images: ['/logo/DreamSync-logo-original.png'],
   },
   robots: {
     index: true,

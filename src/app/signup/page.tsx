@@ -116,7 +116,7 @@ export default function Signup() {
       >
         <div className="text-center space-y-6">
           <Link href="/" className="inline-block transition-transform hover:scale-105">
-            <Image src="/DreamSynclogo.png" alt="DreamSync Logo" width={160} height={40} className="object-contain" priority />
+            <Image src="/logo/DreamSync-logo-original.png" alt="DreamSync Logo" width={160} height={40} className="object-contain" priority />
           </Link>
           <div className="space-y-2">
             <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight">Create your account</h1>

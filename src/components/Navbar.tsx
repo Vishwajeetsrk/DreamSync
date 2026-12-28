@@ -95,7 +95,7 @@ export default function Navbar() {
         {/* Branding */}
         <Link href="/" className="shrink-0 transition-transform hover:scale-105 active:scale-95">
            <Image 
-             src="/DreamSynclogo.png" 
+             src="/logo/DreamSync-logo-original.png" 
              alt="DreamSync Logo" 
              width={160} 
              height={40} 
