@@ -8,6 +8,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import OnboardingTour from '@/components/OnboardingTour';
 import UserCreditsFeedback from '@/components/UserCreditsFeedback';
+import { SkeletonCard } from '@/components/ui/ActionFeedback';
+import { BlurText, FadeContent } from '@/components/ui/MotionPrimitives';
 
 const tools = [
   { name: 'Best Career Finder', href: '/ikigai', icon: Brain, color: 'bg-rose-50 text-rose-600', border: 'border-rose-100', desc: 'Find the heart of your career. Discover what you love and what pays well with AI coaching.' },
@@ -56,11 +58,18 @@ export default function Dashboard() {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen bg-stone-50/50 flex items-center justify-center p-12">
-         <div className="bg-white p-10 rounded-[3rem] shadow-sm border border-stone-100 flex flex-col items-center gap-6">
-            <div className="w-16 h-16 border-[6px] border-stone-100 border-t-blue-600 rounded-full animate-spin"></div>
-            <span className="font-bold text-stone-400 uppercase tracking-widest text-[10px]">Preparing your dashboard...</span>
-         </div>
+      <div className="min-h-screen bg-stone-50/50 pt-28 pb-24 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto space-y-8">
+        <div className="space-y-3 max-w-md">
+          <div className="h-6 w-32 rounded-full bg-stone-200/70 animate-pulse" />
+          <div className="h-12 w-72 rounded-2xl bg-stone-200/70 animate-pulse" />
+          <div className="h-4 w-64 rounded-lg bg-stone-200/60 animate-pulse" />
+        </div>
+        <SkeletonCard className="h-28" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <SkeletonCard key={n} className="h-48" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -116,7 +125,7 @@ export default function Dashboard() {
                <LayoutDashboard className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Your Sanctuary
             </div>
             <h1 className="text-3xl sm:text-5xl md:text-7xl font-extrabold text-stone-900 tracking-tight leading-tight">
-              Welcome back, <br /> <span className="text-blue-600">{userName}!</span>
+              <BlurText text="Welcome back," /> <br /> <BlurText text={`${userName}!`} delay={0.12} className="text-blue-600" />
             </h1>
             <p className="text-lg text-stone-500 font-medium max-w-xl">
                Every small step you take today is a giant leap for your future self. Which tool do you need today?
@@ -189,7 +198,9 @@ export default function Dashboard() {
         </div>
 
         {/* User AI Credits & Feedback / Bug / Credit Requests */}
-        <UserCreditsFeedback />
+        <FadeContent delay={0.05}>
+          <UserCreditsFeedback />
+        </FadeContent>
 
         {/* Tools Section */}
         <section className="space-y-10">
