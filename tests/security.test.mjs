@@ -118,6 +118,25 @@ test('OAuth CSRF state accepts valid token and rejects tampering/user mismatch/e
   assert.equal(verifyState(secret, expired, 'user-1', 'github'), false);
 });
 
+// ── 7. Timing-Safe CRON_SECRET Bearer Check ────────────────────────
+function verifyCronBearer(secret, authHeader) {
+  if (!secret || secret.length < 16) return false;
+  const expected = `Bearer ${secret}`;
+  const a = Buffer.from(authHeader || '', 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+test('verifyCronBearer uses timing-safe comparison and rejects invalid tokens', () => {
+  const secret = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  assert.equal(verifyCronBearer(secret, `Bearer ${secret}`), true);
+  assert.equal(verifyCronBearer(secret, `Bearer ${secret}x`), false);
+  assert.equal(verifyCronBearer(secret, 'Bearer wrong'), false);
+  assert.equal(verifyCronBearer('short', 'Bearer short'), false);
+  assert.equal(verifyCronBearer('', 'Bearer '), false);
+});
+
 // ── 7. Atomic AI Credit Ledger (Reserve -> Settle / Release) ───────
 test('atomic AI credit ledger refunds on failure and prevents double deduction', () => {
   const account = { balance: 10, quota: 10, used: 0 };

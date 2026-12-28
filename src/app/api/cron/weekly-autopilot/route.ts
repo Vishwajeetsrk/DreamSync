@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { callAI, parseJSON } from '@/lib/ai';
@@ -41,9 +42,26 @@ function getAdminEmails(): string[] {
 
 function isAuthorizedCron(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
+  if (!secret || secret.length < 16) return false;
   const auth = req.headers.get('authorization') || '';
-  return auth === `Bearer ${secret}`;
+  const expected = `Bearer ${secret}`;
+  const a = Buffer.from(auth, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function getEnvHealthSnapshot() {
+  const checks = [
+    { name: 'Firebase Admin', ok: Boolean(process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) },
+    { name: 'Supabase DB', ok: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) },
+    { name: 'Upstash Redis', ok: Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) },
+    { name: 'Resend Email', ok: Boolean(process.env.RESEND_API_KEY) },
+    { name: 'Serper Search', ok: Boolean(process.env.SERPER_API_KEY) },
+    { name: 'AI Providers', ok: Boolean(process.env.GROQ_API_KEY || process.env.OPENROUTER_API_KEY || process.env.GOOGLE_API_KEY || process.env.OPENAI_API_KEY) },
+    { name: 'Cron Secret', ok: Boolean(process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 16) },
+  ];
+  return checks;
 }
 
 async function runAutopilot(triggeredBy: string) {
@@ -141,6 +159,7 @@ async function runAutopilot(triggeredBy: string) {
 
   // 4. Send Admin Email Digest via Resend (if configured)
   const adminEmails = getAdminEmails();
+  const healthSnapshot = getEnvHealthSnapshot();
   let emailSent = false;
   if (process.env.RESEND_API_KEY && adminEmails.length > 0) {
     try {
@@ -156,6 +175,12 @@ async function runAutopilot(triggeredBy: string) {
       const blogHtml = savedBlogTitle
         ? `<p><strong>Draft Blog Ready:</strong> ${savedBlogTitle} (slug: <code>${savedBlogSlug}</code>)</p>`
         : '<p>No new blog draft was generated this run.</p>';
+      const healthHtml = healthSnapshot
+        .map(
+          (c) =>
+            `<li style="margin-bottom:4px;font-size:13px;">${c.ok ? '✅' : '⚠️'} <strong>${c.name}:</strong> ${c.ok ? 'Configured' : 'Missing env key'}</li>`
+        )
+        .join('');
 
       await resend.emails.send({
         from: 'DreamSync Autopilot <onboarding@resend.dev>',
@@ -173,6 +198,8 @@ async function runAutopilot(triggeredBy: string) {
               <ul>${jobsHtml}</ul>
               <h3>Weekly Blog Post Draft</h3>
               ${blogHtml}
+              <h3>System Health Snapshot</h3>
+              <ul>${healthHtml}</ul>
               <p style="margin-top:24px;">
                 <a href="${origin}/admin" style="display:inline-block;background:#2563EB;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13px;">Review &amp; Publish in Admin</a>
               </p>
