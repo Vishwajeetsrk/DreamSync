@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { validateCareerInput } from '@/lib/aiGuard';
+import { useToast } from '@/components/ui/ToastProvider';
 
 // ── Types ─────────────────────────────────────────────────────────
 interface Message {
@@ -115,6 +116,7 @@ function ChatBubble({ msg, onSpeak, isSpeaking }: {
 
 // ── Main Page ─────────────────────────────────────────────────────
 export default function MentalHealthAgent() {
+  const toast = useToast();
   const { user, userData } = useAuth();
   const userName = userData?.name?.split(' ')[0] || user?.email?.split('@')[0] || null;
 
@@ -232,7 +234,7 @@ export default function MentalHealthAgent() {
     if (typeof window === 'undefined') return;
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) {
-      alert('Voice input needs Chrome or Edge browser.');
+      toast.warning('Voice input needs Chrome or Edge browser.');
       return;
     }
     // Stop any ongoing speech before listening

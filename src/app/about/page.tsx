@@ -95,22 +95,40 @@ export default function About() {
     supportSessions: '1+',
     activeMembers: '1+'
   });
+  const [liveAboutCards, setLiveAboutCards] = useState<Array<{ title: string; description: string }> | null>(null);
+  const [liveFaqs, setLiveFaqs] = useState<Array<{ question: string; answer: string }> | null>(null);
 
   useEffect(() => {
-    fetch('/api/stats')
+    fetch('/api/stats', { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         setStats({
-          citiesReached: `${data.supportLocations || 1}+`,
-          resumesBuilt: `${data.resumesCreated || 0}+`,
-          supportSessions: `${data.supportSessions || 1}+`,
-          activeMembers: `${data.happyStudents || 1}+`
+          citiesReached: `${data.supportLocations ?? 1}+`,
+          resumesBuilt: `${data.resumesCreated ?? 0}+`,
+          supportSessions: `${data.supportSessions ?? 1}+`,
+          activeMembers: `${data.happyStudents ?? 1}+`
         });
       })
       .catch(err => console.error('Error fetching about page stats:', err));
+
+    const applyCfg = (cfg: any) => {
+      if (Array.isArray(cfg?.about?.cards) && cfg.about.cards.length > 0) {
+        setLiveAboutCards(cfg.about.cards);
+      }
+      if (Array.isArray(cfg?.faqs) && cfg.faqs.length > 0) {
+        setLiveFaqs(cfg.faqs);
+      }
+    };
+    fetch('/api/site-config', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => applyCfg(d?.config))
+      .catch(() => {});
+    const onUpdate = (e: Event) => applyCfg((e as CustomEvent).detail);
+    window.addEventListener('ds-site-config-updated', onUpdate);
+    return () => window.removeEventListener('ds-site-config-updated', onUpdate);
   }, []);
 
-  const featureCards = [
+  const defaultFeatureCards = [
     { 
       title: "Document Support", 
       desc: "Get simple, step-by-step help preparing important ID cards, government forms, and professional papers correctly.",
@@ -137,24 +155,35 @@ export default function About() {
     }
   ];
 
-  const faqs = [
-    {
-      q: "What is DreamSync?",
-      a: "DreamSync is a supportive community created for students and young people to connect, learn career skills, and grow together."
-    },
-    {
-      q: "Who is this for?",
-      a: "We specially support care-experienced and underprivileged youth (16-30) who are looking for career guidance and a helpful community."
-    },
-    {
-      q: "Is it free to use?",
-      a: "Yes! Our platform and community are entirely free for students. We want to ensure everyone has access to professional tools."
-    },
-    {
-      q: "How can I get started?",
-      a: "Simply create a free account to join the community, build your first resume, or check out our learning resources."
-    }
-  ];
+  const featureCards = liveAboutCards
+    ? liveAboutCards.map((c, idx) => ({
+        title: c.title,
+        desc: c.description,
+        icon: defaultFeatureCards[idx % defaultFeatureCards.length].icon,
+        color: defaultFeatureCards[idx % defaultFeatureCards.length].color,
+      }))
+    : defaultFeatureCards;
+
+  const faqs = liveFaqs
+    ? liveFaqs.map((f) => ({ q: f.question, a: f.answer }))
+    : [
+        {
+          q: "What is DreamSync?",
+          a: "DreamSync is a supportive community created for students and young people to connect, learn career skills, and grow together."
+        },
+        {
+          q: "Who is this for?",
+          a: "We specially support care-experienced and underprivileged youth (16-30) who are looking for career guidance and a helpful community."
+        },
+        {
+          q: "Is it free to use?",
+          a: "Yes! Our platform and community are entirely free for students. We want to ensure everyone has access to professional tools."
+        },
+        {
+          q: "How can I get started?",
+          a: "Simply create a free account to join the community, build your first resume, or check out our learning resources."
+        }
+      ];
 
   return (
     <div className="flex flex-col bg-stone-50/50 min-h-screen">

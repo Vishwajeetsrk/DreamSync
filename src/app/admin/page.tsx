@@ -666,9 +666,9 @@ export default function AdminCommandCenterPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex flex-wrap gap-2">
-                      <span className="rounded-lg bg-stone-100 px-2.5 py-1 font-medium">Cost: {skill.creditCost} credits</span>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="flex flex-wrap gap-1.5 min-w-0">
+                      <span className="rounded-lg bg-stone-100 px-2.5 py-1 font-medium whitespace-nowrap">Cost: {skill.creditCost} credits</span>
                       {skill.outputFormats.map((f) => (
                         <span key={f} className="rounded-lg bg-blue-50 text-blue-700 px-2.5 py-1 font-medium">{f}</span>
                       ))}
@@ -678,7 +678,7 @@ export default function AdminCommandCenterPage() {
                         setEditingSkillId(skill.id);
                         setSkillDraft({ systemPrompt: skill.systemPrompt, creditCost: skill.creditCost });
                       }}
-                      className="btn-outline !px-3 !py-1.5 text-xs"
+                      className="btn-outline !px-3.5 !py-1.5 text-xs shrink-0 self-start sm:self-center whitespace-nowrap"
                     >
                       Edit Skill
                     </button>

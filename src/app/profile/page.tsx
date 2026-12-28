@@ -689,6 +689,14 @@ function ProfileContent() {
                     <Shield className="w-5 h-5" /> Security Protocol
                   </h3>
                   <h2 className="text-3xl font-extrabold text-stone-900 tracking-tight">Credential Management</h2>
+                  <p className="text-xs font-semibold text-stone-500">
+                    Sign-in method:{' '}
+                    <span className="inline-flex items-center rounded-full bg-blue-50 text-blue-700 px-2.5 py-0.5 font-bold">
+                      {auth.currentUser?.providerData?.some((p) => p.providerId === 'password')
+                        ? 'Email & Password'
+                        : auth.currentUser?.providerData?.map((p) => (p.providerId.includes('google') ? 'Google' : p.providerId.includes('github') ? 'GitHub' : p.providerId)).join(', ') || 'Social Sign-In'}
+                    </span>
+                  </p>
                 </div>
 
                 <form onSubmit={handleChangePassword} className="space-y-10 max-w-2xl">

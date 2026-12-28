@@ -46,7 +46,7 @@ const DEFAULT_STARTER_POST: BlogPost = {
 
 <div style="background:linear-gradient(135deg,#eff6ff,#eef2ff);border:1px solid #dbeafe;border-radius:18px;padding:22px;margin:24px 0;">
   <p style="font-weight:800;font-size:16px;color:#1e3a8a;margin:0 0 14px;">DreamSync 5-Step Career Blueprint (Infographic)</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:10px;">
     <div style="background:#ffffff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#e11d48;">Step 1</strong><br/><span style="font-size:13px;font-weight:700;">Ikigai Direction</span><br/><span style="font-size:11px;color:#57534e;">Clarify strengths</span></div>
     <div style="background:#ffffff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#d97706;">Step 2</strong><br/><span style="font-size:13px;font-weight:700;">90-Day Roadmap</span><br/><span style="font-size:11px;color:#57534e;">Weekly milestones</span></div>
     <div style="background:#ffffff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#059669;">Step 3</strong><br/><span style="font-size:13px;font-weight:700;">ATS Resume</span><br/><span style="font-size:11px;color:#57534e;">Score &amp; optimize</span></div>
@@ -133,7 +133,7 @@ const SECOND_STARTER_POST: BlogPost = {
 
 <div style="background:linear-gradient(135deg,#eff6ff,#eef2ff);border:1px solid #dbeafe;border-radius:16px;padding:20px;margin:24px 0;">
   <p style="font-weight:800;font-size:16px;color:#1e3a8a;margin:0 0 12px;">4-Step ATS Screening Pipeline</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:10px;">
     <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#2563eb;">1. Parse</strong><br/><span style="font-size:12px;color:#57534e;">Clean single-column text</span></div>
     <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#7c3aed;">2. Match</strong><br/><span style="font-size:12px;color:#57534e;">Job description skills</span></div>
     <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid #e7e5e4;"><strong style="color:#059669;">3. Rank</strong><br/><span style="font-size:12px;color:#57534e;">Impact &amp; metrics</span></div>

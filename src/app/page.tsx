@@ -215,14 +215,14 @@ export default function Home() {
                   transition={{ delay: i * 0.05 }}
                   className="glass-card p-8 h-full flex flex-col items-start gap-5 hover-lift group"
                 >
-                  <div className="p-3 bg-stone-50 text-stone-400 rounded-xl group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+                  <div className="p-3 bg-blue-50 text-blue-600 rounded-xl border border-blue-100/70 group-hover:bg-blue-600 group-hover:text-white group-hover:scale-105 transition-all">
                     <tool.icon className="w-6 h-6" />
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-lg font-bold text-stone-900 group-hover:text-blue-600 transition-colors">{tool.title}</h3>
                     <p className="text-stone-500 text-sm leading-relaxed">{tool.desc}</p>
                   </div>
-                  <div className="mt-auto pt-4 flex items-center gap-2 text-blue-600 text-sm font-bold opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0">
+                  <div className="mt-auto pt-4 flex items-center gap-2 text-blue-600 text-sm font-bold group-hover:translate-x-1 transition-transform">
                     Get Started <ArrowRight className="w-4 h-4" />
                   </div>
                 </motion.div>

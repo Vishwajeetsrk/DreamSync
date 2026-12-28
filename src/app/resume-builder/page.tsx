@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { saveAs } from 'file-saver';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, ExternalHyperlink, BorderStyle } from 'docx';
 import ResumePreview, { ResumeData } from '@/components/ResumePreview';
+import { useToast } from '@/components/ui/ToastProvider';
 import { calculateATSScore, ATSAnalysis } from '@/lib/atsScore';
 
 const DEFAULT_RESUME: ResumeData = {
@@ -94,6 +95,7 @@ const DEFAULT_RESUME: ResumeData = {
 };
 
 export default function ResumeBuilder() {
+  const toast = useToast();
   const [data, setData] = useState<ResumeData>(DEFAULT_RESUME);
   const [template, setTemplate] = useState<'elite' | 'strategic' | 'modern'>('modern');
   const [atsAnalysis, setAtsAnalysis] = useState<ATSAnalysis | null>(null);
@@ -136,11 +138,11 @@ export default function ResumeBuilder() {
           setAtsAnalysis(calculateATSScore({ ...data, summary: d.summary }));
         }
       } else {
-        alert(d.error || 'Failed to optimize summary');
+        toast.error(d.error || 'Failed to optimize summary');
       }
     } catch (err: any) {
       console.error(err);
-      alert('AI optimization failed: ' + err.message);
+      toast.error('AI optimization failed', err.message);
     } finally {
       setIsOptimizingSummary(false);
     }
@@ -169,11 +171,11 @@ export default function ResumeBuilder() {
           setAtsAnalysis(calculateATSScore({ ...data, experience: newExperience }));
         }
       } else {
-        alert(d.error || 'Failed to enhance bullets');
+        toast.error(d.error || 'Failed to enhance bullets');
       }
     } catch (err: any) {
       console.error(err);
-      alert('AI bullet enhancement failed: ' + err.message);
+      toast.error('AI bullet enhancement failed', err.message);
     } finally {
       setEnhancingIndex(null);
     }
@@ -237,7 +239,7 @@ export default function ResumeBuilder() {
       setData(formattedData);
     } catch (err: any) {
       console.error(err);
-      alert("Failed to parse resume: " + err.message);
+      toast.error('Failed to parse resume', err.message);
     } finally {
       setIsParsing(false);
     }

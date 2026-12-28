@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Briefcase, Plus, Trash2, Users, ExternalLink, Edit3 } from 'lucide-react';
 import type { CommunityGroup, JobOpportunity } from '@/lib/community-store';
+import { ConfirmDialog } from '@/components/editor/EditorModals';
 
 interface Props {
   getAuthHeaders: () => Promise<HeadersInit>;
@@ -38,6 +39,7 @@ export default function AdminCommunityStudio({ getAuthHeaders, onNotify }: Props
   const [groupForm, setGroupForm] = useState(EMPTY_GROUP);
   const [jobForm, setJobForm] = useState(EMPTY_JOB);
   const [busy, setBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ kind: 'group' | 'job'; id: string } | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch('/api/community');
@@ -93,7 +95,13 @@ export default function AdminCommunityStudio({ getAuthHeaders, onNotify }: Props
   };
 
   const remove = async (kind: 'group' | 'job', id: string) => {
-    if (!window.confirm(`Delete this ${kind}?`)) return;
+    setDeleteTarget({ kind, id });
+  };
+
+  const confirmRemove = async () => {
+    if (!deleteTarget) return;
+    const { kind, id } = deleteTarget;
+    setDeleteTarget(null);
     const headers = await getAuthHeaders();
     const res = await fetch(`/api/community?kind=${kind}&id=${encodeURIComponent(id)}`, { method: 'DELETE', headers });
     if (res.ok) {
@@ -193,6 +201,16 @@ export default function AdminCommunityStudio({ getAuthHeaders, onNotify }: Props
           ))}
         </div>
       </section>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Delete ${deleteTarget?.kind === 'group' ? 'Community Group' : 'Opportunity'}?`}
+        message="This will remove the item live from /community."
+        confirmLabel="Delete"
+        danger
+        onConfirm={confirmRemove}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
