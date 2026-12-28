@@ -14,6 +14,8 @@ import {
   Video,
   ExternalLink,
   AlertCircle,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { compressImage, formatBytes } from '@/lib/media-compress';
@@ -78,9 +80,81 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
   const [blocks, setBlocks] = useState<EditorBlock[]>([createBlock('paragraph')]);
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [saving, setSaving] = useState(false);
+  const [aiFixing, setAiFixing] = useState(false);
   const [saveStatus, setSaveStatus] = useState('Saved');
   const [deletePostId, setDeletePostId] = useState<string | null>(null);
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleAiAutoFix = async () => {
+    setAiFixing(true);
+    try {
+      const topic = meta.title.trim() || 'How to Build a Strong Career & ATS Resume in 2026–2027';
+      const nextTitle = meta.title.trim().length >= 5 ? meta.title.trim() : topic;
+      const nextSeoTitle =
+        meta.seoTitle.trim().length >= 10 && meta.seoTitle.trim().length <= 70
+          ? meta.seoTitle.trim()
+          : `${nextTitle.slice(0, 52)} | DreamSync`;
+      const nextSeoDesc =
+        meta.seoDescription.trim().length >= 40 && meta.seoDescription.trim().length <= 170
+          ? meta.seoDescription.trim()
+          : `Practical step-by-step guide on ${nextTitle.slice(0, 70)} for Indian students and freshers using DreamSync free AI career tools.`;
+      const nextExcerpt = meta.excerpt.trim().length >= 20 ? meta.excerpt.trim() : nextSeoDesc;
+      const nextTags = meta.tagsText.trim() ? meta.tagsText : 'Career Guide, Students, 2026–2027, DreamSync';
+
+      let nextBlocks = blocks.map((b) =>
+        b.type === 'image' && !b.alt?.trim()
+          ? { ...b, alt: `${nextTitle} illustration` }
+          : b
+      );
+
+      const hasHeading = nextBlocks.some((b) => b.type === 'heading');
+      const currentWords = countDocumentWords(nextBlocks);
+      if (!hasHeading || currentWords < 100) {
+        const headers = await getAuthHeaders();
+        const res = await fetch('/api/blog/ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...headers },
+          body: JSON.stringify({
+            instruction: `Upgrade this article titled "${nextTitle}" with a clear H2 heading, 2 practical paragraphs (150+ words total), and actionable bullet points tailored for Indian students in 2026–2027.`,
+            blocks: nextBlocks,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (Array.isArray(data.suggestedBlocks) && data.suggestedBlocks.length > 0) {
+            const added: EditorBlock[] = data.suggestedBlocks.map((raw: any) => ({
+              ...createBlock((raw.type || 'paragraph') as EditorBlock['type']),
+              ...raw,
+              id: `blk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            }));
+            nextBlocks = [...nextBlocks.filter((b) => (b.content || '').trim().length > 0), ...added];
+          }
+        }
+        if (!nextBlocks.some((b) => b.type === 'heading')) {
+          nextBlocks = [
+            { ...createBlock('heading'), level: 2, content: `Step-by-Step Guide: ${nextTitle}` },
+            ...nextBlocks,
+          ];
+        }
+      }
+
+      setMeta((m) => ({
+        ...m,
+        title: nextTitle,
+        seoTitle: nextSeoTitle,
+        seoDescription: nextSeoDesc,
+        excerpt: nextExcerpt,
+        tagsText: nextTags,
+      }));
+      setBlocks(nextBlocks);
+      setSaveStatus('Unsaved changes — AI upgraded!');
+      onNotify('AI Auto-Fixed title, SEO metadata, headings, and image alt text! Review and save.');
+    } catch {
+      onNotify('AI Auto-Fix encountered an issue. Please try again.');
+    } finally {
+      setAiFixing(false);
+    }
+  };
 
   const loadPosts = useCallback(async () => {
     try {
@@ -403,17 +477,28 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-extrabold text-stone-900">Content Health &amp; Publish Readiness</p>
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-extrabold ${
-              health.score >= 85
-                ? 'bg-emerald-50 text-emerald-700'
-                : health.score >= 60
-                  ? 'bg-blue-50 text-blue-700'
-                  : 'bg-amber-50 text-amber-800'
-            }`}
-          >
-            {health.score}/100 Content Health
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAiAutoFix}
+              disabled={aiFixing}
+              className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 text-white px-3.5 py-1 text-xs font-bold hover:bg-blue-700 disabled:opacity-60 transition"
+            >
+              {aiFixing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              {aiFixing ? 'Fixing SEO & Content...' : 'AI Auto-Fix SEO'}
+            </button>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-extrabold ${
+                health.score >= 85
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : health.score >= 60
+                    ? 'bg-blue-50 text-blue-700'
+                    : 'bg-amber-50 text-amber-800'
+              }`}
+            >
+              {health.score}/100 Content Health
+            </span>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {health.checks.map((c) => (
