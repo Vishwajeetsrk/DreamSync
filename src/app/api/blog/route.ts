@@ -9,8 +9,15 @@ const BlogPostSchema = z.object({
   slug: z.string().max(140).optional(),
   title: z.string().min(3, 'Title must be at least 3 characters').max(200),
   excerpt: z.string().max(500).optional(),
-  contentHtml: z.string().min(10, 'Content is too short').max(100_000),
-  coverImage: z.string().url().max(600).optional().or(z.literal('')),
+  contentHtml: z.string().min(10, 'Content is too short').max(500_000),
+  coverImage: z
+    .string()
+    .max(900_000)
+    .refine(
+      (v) => v === '' || v.startsWith('https://') || v.startsWith('http://') || v.startsWith('/') || v.startsWith('data:image/'),
+      'Cover image must be a valid URL, relative path, or uploaded image'
+    )
+    .optional(),
   videoUrl: z.string().url().max(600).optional().or(z.literal('')),
   authorName: z.string().max(100).optional(),
   tags: z.array(z.string().max(40)).max(10).optional(),
