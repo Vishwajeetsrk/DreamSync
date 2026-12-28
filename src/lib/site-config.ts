@@ -72,6 +72,8 @@ export interface SiteTheme {
   preset: 'dreamsync-blue' | 'growth-emerald' | 'royal-violet' | 'midnight-slate' | 'custom';
   primaryColor: string;
   accentColor: string;
+  radius?: 'sharp' | 'rounded' | 'soft';
+  density?: 'compact' | 'comfortable';
 }
 
 export interface SiteConfig {

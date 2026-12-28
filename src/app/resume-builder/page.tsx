@@ -103,6 +103,7 @@ export default function ResumeBuilder() {
   const [isParsing, setIsParsing] = useState(false);
   const [builderTab, setBuilderTab] = useState<'editor' | 'ai'>('editor');
   const [isOptimizingSummary, setIsOptimizingSummary] = useState(false);
+  const [previewZoom, setPreviewZoom] = useState<75 | 90 | 100>(90);
   const [enhancingIndex, setEnhancingIndex] = useState<number | null>(null);
   const componentRef = useRef<HTMLDivElement>(null);
 
@@ -708,8 +709,28 @@ export default function ResumeBuilder() {
       </aside>
 
       {/* Main Preview Region */}
-      <main className="flex-1 bg-stone-200/50 p-6 md:p-12 lg:p-16 flex justify-center relative overflow-y-auto lg:h-screen">
-         <div className="w-full max-w-[850px] bg-white rounded-3xl shadow-2xl p-0 h-fit mb-20 md:mb-0 overflow-hidden">
+      <main className="flex-1 bg-stone-200/50 p-4 sm:p-6 md:p-10 flex flex-col items-center gap-4 relative overflow-y-auto overflow-x-auto lg:h-screen">
+         {/* Responsive Preview Zoom Bar */}
+         <div className="no-print sticky top-2 z-20 inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white/95 backdrop-blur px-3 py-1.5 shadow-sm text-xs font-bold">
+           <span className="text-stone-400 mr-1 hidden sm:inline">Preview Zoom</span>
+           {([75, 90, 100] as const).map((z) => (
+             <button
+               key={z}
+               type="button"
+               onClick={() => setPreviewZoom(z)}
+               className={`rounded-full px-2.5 py-1 transition ${
+                 previewZoom === z ? 'bg-blue-600 text-white' : 'text-stone-600 hover:bg-stone-100'
+               }`}
+             >
+               {z}%
+             </button>
+           ))}
+         </div>
+
+         <div
+           className="w-full max-w-[850px] bg-white rounded-2xl shadow-2xl p-0 h-fit mb-20 md:mb-0 overflow-hidden transition-transform origin-top"
+           style={{ transform: previewZoom === 100 ? 'none' : `scale(${previewZoom / 100})` }}
+         >
             <ResumePreview data={data} template={template} ref={componentRef} />
          </div>
          

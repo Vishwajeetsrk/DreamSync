@@ -13,6 +13,7 @@ interface Props {
 export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
   const [config, setConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [saving, setSaving] = useState(false);
+  const [previewDark, setPreviewDark] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch('/api/site-config');
@@ -235,6 +236,116 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
               />
             </div>
           </label>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div className="space-y-1.5 text-xs font-semibold text-stone-600">
+            <span>Corner Radius</span>
+            <div className="flex flex-wrap gap-2">
+              {([
+                { id: 'sharp', label: 'Sharp (8px)' },
+                { id: 'rounded', label: 'Rounded (16px)' },
+                { id: 'soft', label: 'Soft (24px)' },
+              ] as const).map((r) => {
+                const active = (config.theme?.radius || 'rounded') === r.id;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() =>
+                      setConfig((c) => ({
+                        ...c,
+                        theme: {
+                          ...(c.theme || DEFAULT_SITE_THEME),
+                          radius: r.id,
+                        },
+                      }))
+                    }
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                      active ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5 text-xs font-semibold text-stone-600">
+            <span>Live Theme Preview</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewDark(false)}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${!previewDark ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-stone-200 bg-white text-stone-600'}`}
+              >
+                Light Mode
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewDark(true)}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${previewDark ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-stone-200 bg-white text-stone-600'}`}
+              >
+                Dark Mode
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Appearance Preview Card */}
+        <div
+          className={`overflow-hidden border transition-all ${
+            previewDark ? 'bg-[#0b1120] border-slate-700 text-slate-100' : 'ds-paper-light bg-[#FAFAF9] border-stone-200 text-stone-900'
+          }`}
+          style={{
+            borderRadius: config.theme?.radius === 'sharp' ? '8px' : config.theme?.radius === 'soft' ? '24px' : '16px',
+          }}
+        >
+          <div className={`flex items-center justify-between px-4 py-2.5 border-b ${previewDark ? 'bg-[#111827] border-slate-800' : 'bg-white border-stone-200'}`}>
+            <span className="inline-flex items-center bg-white rounded-lg px-2 py-0.5">
+              <img src="/logo/DreamSync-logo-original.png" alt="DreamSync" className="h-5 w-auto object-contain" />
+            </span>
+            <div className="flex items-center gap-2 text-[11px] font-bold">
+              <span className={previewDark ? 'text-slate-300' : 'text-stone-600'}>Dashboard</span>
+              <span
+                className="ds-keep-white-text px-2.5 py-1 rounded-full text-white"
+                style={{ backgroundColor: config.theme?.primaryColor || DEFAULT_SITE_THEME.primaryColor }}
+              >
+                Get Started
+              </span>
+            </div>
+          </div>
+          <div className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <span
+                className="ds-keep-white-text inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full text-white"
+                style={{ backgroundColor: config.theme?.accentColor || DEFAULT_SITE_THEME.accentColor }}
+              >
+                Live Preview
+              </span>
+              <p className={`text-sm font-extrabold ${previewDark ? 'text-white' : 'text-stone-900'}`}>
+                Your AI Career Sanctuary
+              </p>
+              <p className={`text-[11px] ${previewDark ? 'text-slate-400' : 'text-stone-500'}`}>
+                Official DreamSync logo stays unchanged across every theme.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span
+                className="ds-keep-white-text px-3.5 py-1.5 rounded-full text-xs font-bold text-white"
+                style={{ backgroundColor: config.theme?.primaryColor || DEFAULT_SITE_THEME.primaryColor }}
+              >
+                Primary
+              </span>
+              <span
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
+                  previewDark ? 'border-slate-700 text-slate-200 bg-slate-800' : 'border-stone-300 text-stone-700 bg-white'
+                }`}
+              >
+                Secondary
+              </span>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -40,6 +40,12 @@ export default function Navbar() {
       if (cfg?.theme?.accentColor && /^#[0-9a-fA-F]{6}$/.test(cfg.theme.accentColor)) {
         document.documentElement.style.setProperty('--secondary', cfg.theme.accentColor);
       }
+      if (cfg?.theme?.radius) {
+        const radiusMap: Record<string, string> = { sharp: '8px', rounded: '16px', soft: '24px' };
+        if (radiusMap[cfg.theme.radius]) {
+          document.documentElement.style.setProperty('--radius-lg', radiusMap[cfg.theme.radius]);
+        }
+      }
     };
     fetch('/api/site-config', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))

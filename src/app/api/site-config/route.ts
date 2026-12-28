@@ -85,6 +85,8 @@ const SiteConfigSchema = z.object({
       preset: z.enum(['dreamsync-blue', 'growth-emerald', 'royal-violet', 'midnight-slate', 'custom']),
       primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a valid 6-digit hex color'),
       accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a valid 6-digit hex color'),
+      radius: z.enum(['sharp', 'rounded', 'soft']).optional(),
+      density: z.enum(['compact', 'comfortable']).optional(),
     })
     .optional(),
 });

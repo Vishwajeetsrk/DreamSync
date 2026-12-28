@@ -95,7 +95,7 @@ function ChatBubble({ msg, onSpeak, isSpeaking }: {
         <div className={`px-4 py-3 rounded-2xl text-sm font-medium leading-relaxed ${
           isUser
             ? 'bg-rose-500 text-white rounded-tr-sm shadow-[3px_3px_0px_0px_rgba(0,0,0,0.15)]'
-            : 'bg-white border border-rose-200 text-gray-800 rounded-tl-sm shadow-[3px_3px_0px_0px_rgba(0,0,0,0.08)]'
+            : 'bg-white border border-rose-200 text-stone-800 dark:bg-slate-900 dark:border-rose-500/30 dark:text-slate-100 rounded-tl-sm shadow-[3px_3px_0px_0px_rgba(0,0,0,0.08)]'
         }`}>
           <p className="whitespace-pre-wrap">{msg.content}</p>
         </div>
