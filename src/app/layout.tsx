@@ -62,21 +62,12 @@ export const metadata: Metadata = {
     title: 'DreamSync — AI Career Guidance, Resume Builder & ATS Checker',
     description:
       'Build your career step by step with AI roadmaps, ATS resume scoring, LinkedIn optimization, portfolio generation, and mental wellbeing support.',
-    images: [
-      {
-        url: '/logo/DreamSync-logo-original.png',
-        width: 1200,
-        height: 630,
-        alt: 'DreamSync — Dreams comes together',
-      },
-    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'DreamSync — AI Career Guidance',
+    title: 'DreamSync — AI Career Guidance, Resume Builder & ATS Checker',
     description:
-      'AI-powered career guidance, resume building, ATS checks, and custom roadmaps for Indian students.',
-    images: ['/logo/DreamSync-logo-original.png'],
+      'Build your career step by step with AI roadmaps, ATS resume scoring, web portfolios, and private wellbeing support for Indian students.',
   },
   robots: {
     index: true,
