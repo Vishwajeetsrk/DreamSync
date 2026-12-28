@@ -11,10 +11,10 @@ interface PresetConfig {
 }
 
 const PRESETS: Record<ImagePreset, PresetConfig> = {
-  avatar: { maxDim: 512, quality: 0.86, maxBytes: 350 * 1024 },
-  team: { maxDim: 640, quality: 0.86, maxBytes: 450 * 1024 },
-  portfolio: { maxDim: 1024, quality: 0.86, maxBytes: 800 * 1024 },
-  hd: { maxDim: 1600, quality: 0.86, maxBytes: 1200 * 1024 },
+  avatar: { maxDim: 640, quality: 0.9, maxBytes: 420 * 1024 },
+  team: { maxDim: 800, quality: 0.9, maxBytes: 550 * 1024 },
+  portfolio: { maxDim: 1280, quality: 0.9, maxBytes: 950 * 1024 },
+  hd: { maxDim: 1920, quality: 0.9, maxBytes: 1500 * 1024 },
 };
 
 export interface CompressedImageResult {
