@@ -20,6 +20,7 @@ import {
   DockerIcon,
   Langchain,
 } from '@dev.icons/react';
+import NextBestAction from '@/components/NextBestAction';
 
 const QUICK_TRACKS = [
   { label: 'Generative AI Engineer', icon: <OpenaiIcon size={16} /> },
@@ -454,6 +455,14 @@ export default function Roadmap() {
                     </div>
                  </div>
               )}
+
+              <NextBestAction
+                currentHref="/roadmap"
+                title="Strengthen your resume next"
+                description="Turn your roadmap milestones and target skills into an ATS-ready resume tailored for real hiring teams."
+                ctaLabel="Open Resume Builder"
+                ctaHref="/resume-builder"
+              />
             </motion.div>
           )}
         </AnimatePresence>

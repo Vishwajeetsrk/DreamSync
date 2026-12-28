@@ -61,6 +61,11 @@ const SiteConfigSchema = z.object({
         label: z.string().min(1).max(100),
         enabled: z.boolean(),
         maintenance: z.boolean(),
+        status: z
+          .enum(['LIVE', 'BETA', 'EXPERIMENTAL', 'COMING_SOON', 'PLANNED', 'MAINTENANCE', 'DISABLED'])
+          .optional(),
+        creditCost: z.number().int().min(0).max(100).optional(),
+        maintenanceMessage: z.string().max(240).optional(),
       })
     )
     .max(30),

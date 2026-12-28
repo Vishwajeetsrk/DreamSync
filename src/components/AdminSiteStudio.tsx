@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { Eye, EyeOff, Plus, Save, Share2, Trash2, Users, BarChart3, Upload, Linkedin, Palette, RotateCcw } from 'lucide-react';
-import { DEFAULT_SITE_CONFIG, DEFAULT_SITE_THEME, type SiteConfig, type SiteTheme } from '@/lib/site-config';
+import { DEFAULT_SITE_CONFIG, DEFAULT_SITE_THEME, type SiteConfig, type SiteTheme, type FeatureStatus } from '@/lib/site-config';
 import { compressImage, formatBytes } from '@/lib/media-compress';
 
 interface Props {
@@ -436,7 +436,36 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
                 <p className="font-bold text-sm">{feat.label}</p>
                 <p className="text-[11px] font-mono text-stone-400">{feat.href}</p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label={`${feat.label} status`}
+                  value={feat.status || (feat.maintenance ? 'MAINTENANCE' : feat.enabled ? 'LIVE' : 'DISABLED')}
+                  onChange={(e) => {
+                    const st = e.target.value as FeatureStatus;
+                    setConfig((c) => ({
+                      ...c,
+                      features: c.features.map((f) =>
+                        f.href === feat.href
+                          ? {
+                              ...f,
+                              status: st,
+                              enabled: st !== 'DISABLED',
+                              maintenance: st === 'MAINTENANCE',
+                            }
+                          : f
+                      ),
+                    }));
+                  }}
+                  className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold"
+                >
+                  <option value="LIVE">LIVE</option>
+                  <option value="BETA">BETA</option>
+                  <option value="EXPERIMENTAL">EXPERIMENTAL</option>
+                  <option value="COMING_SOON">COMING SOON</option>
+                  <option value="PLANNED">PLANNED</option>
+                  <option value="MAINTENANCE">MAINTENANCE</option>
+                  <option value="DISABLED">DISABLED</option>
+                </select>
                 <button
                   type="button"
                   onClick={() =>
@@ -450,20 +479,6 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
                   }`}
                 >
                   {feat.enabled ? 'Visible' : 'Hidden'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setConfig((c) => ({
-                      ...c,
-                      features: c.features.map((f) => (f.href === feat.href ? { ...f, maintenance: !f.maintenance } : f)),
-                    }))
-                  }
-                  className={`rounded-full px-3 py-1 text-[11px] font-bold border transition ${
-                    feat.maintenance ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-white text-stone-500 border-stone-200'
-                  }`}
-                >
-                  {feat.maintenance ? 'Maintenance ON' : 'Normal'}
                 </button>
               </div>
             </div>

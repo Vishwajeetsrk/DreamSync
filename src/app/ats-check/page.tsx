@@ -8,6 +8,7 @@ import {
   Printer, FileDown, Zap, ShieldCheck, ArrowRight, TrendingUp, Search, Sparkles
 } from 'lucide-react';
 import Link from 'next/link';
+import NextBestAction from '@/components/NextBestAction';
 
 interface CompanyResult {
   company: string;
@@ -280,6 +281,13 @@ export default function AdvancedATS() {
                       ))}
                    </div>
                 </div>
+                <NextBestAction
+                  currentHref="/ats-check"
+                  title="Align your LinkedIn profile with your resume"
+                  description="Match your headline, About section, and keywords to your newly scored resume so recruiters find you faster."
+                  ctaLabel="Optimize LinkedIn"
+                  ctaHref="/linkedin"
+                />
               </motion.div>
             )}
           </div>

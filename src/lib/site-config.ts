@@ -61,11 +61,23 @@ export interface FAQItem {
   answer: string;
 }
 
+export type FeatureStatus =
+  | 'LIVE'
+  | 'BETA'
+  | 'EXPERIMENTAL'
+  | 'COMING_SOON'
+  | 'PLANNED'
+  | 'MAINTENANCE'
+  | 'DISABLED';
+
 export interface FeatureControl {
   href: string;
   label: string;
   enabled: boolean;
   maintenance: boolean;
+  status?: FeatureStatus;
+  creditCost?: number;
+  maintenanceMessage?: string;
 }
 
 export interface SiteTheme {
