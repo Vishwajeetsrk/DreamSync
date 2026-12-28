@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
+  CheckCircle2,
+  Copy,
   FilePlus2,
   Save,
   Search,
@@ -11,6 +13,7 @@ import {
   Upload,
   Video,
   ExternalLink,
+  AlertCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { compressImage, formatBytes } from '@/lib/media-compress';
@@ -18,6 +21,7 @@ import {
   blocksToHtml,
   countDocumentWords,
   createBlock,
+  evaluateContentHealth,
   htmlToBlocks,
   type EditorBlock,
 } from '@/lib/blog-blocks';
@@ -222,8 +226,42 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
     }
   };
 
+  // Keyboard shortcut: Ctrl/Cmd + S to Save Draft
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!saving && meta.title.trim()) {
+          handleSave('draft');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  const duplicatePost = (post: BlogPost) => {
+    setMeta({
+      id: '',
+      title: `${post.title} (Copy)`,
+      slug: '',
+      excerpt: post.excerpt,
+      coverImage: post.coverImage,
+      videoUrl: post.videoUrl,
+      tagsText: post.tags.join(', '),
+      seoTitle: post.seoTitle,
+      seoDescription: post.seoDescription,
+      status: 'draft',
+    });
+    const parsed = htmlToBlocks(post.contentHtml);
+    setBlocks(parsed);
+    setSaveStatus('Unsaved copy');
+    onNotify('Duplicated into a new draft — click "Save Draft" or "Publish Live".');
+  };
+
   const wordCount = countDocumentWords(blocks);
   const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
+  const health = evaluateContentHealth(meta, blocks);
 
   return (
     <div className="space-y-6">
@@ -262,14 +300,25 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${p.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                 {p.status}
               </span>
-              <button
-                type="button"
-                aria-label="Delete post"
-                onClick={(e) => { e.stopPropagation(); setDeletePostId(p.id); }}
-                className="text-stone-400 hover:text-rose-600 p-1"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              <div className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  aria-label="Duplicate post"
+                  title="Duplicate into new draft"
+                  onClick={(e) => { e.stopPropagation(); duplicatePost(p); }}
+                  className="text-stone-400 hover:text-blue-600 p-1"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete post"
+                  onClick={(e) => { e.stopPropagation(); setDeletePostId(p.id); }}
+                  className="text-stone-400 hover:text-rose-600 p-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
             <p className="mt-2 font-bold text-sm line-clamp-1">{p.title}</p>
             <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
@@ -349,6 +398,44 @@ export default function AdminBlogStudio({ getAuthHeaders, onNotify }: Props) {
         getAuthHeaders={getAuthHeaders}
         onNotify={onNotify}
       />
+
+      {/* Live Content Health Check (Pre-Publish QA) */}
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-extrabold text-stone-900">Content Health &amp; Publish Readiness</p>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-extrabold ${
+              health.score >= 85
+                ? 'bg-emerald-50 text-emerald-700'
+                : health.score >= 60
+                  ? 'bg-blue-50 text-blue-700'
+                  : 'bg-amber-50 text-amber-800'
+            }`}
+          >
+            {health.score}/100 Content Health
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {health.checks.map((c) => (
+            <div
+              key={c.label}
+              className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+                c.ok ? 'border-emerald-200 bg-emerald-50/50 text-emerald-800' : 'border-amber-200 bg-amber-50/50 text-amber-900'
+              }`}
+            >
+              {c.ok ? (
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              )}
+              <div>
+                <p className="font-bold">{c.label}</p>
+                {c.hint && <p className="text-[11px] opacity-80">{c.hint}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Live Google SERP & Social / WhatsApp Link Previews */}
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5 space-y-4">

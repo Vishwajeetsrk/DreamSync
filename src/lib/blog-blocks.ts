@@ -36,9 +36,11 @@ export interface EditorBlock {
   /** Primary text / HTML (for paragraph, heading, quote, code, callout body) */
   content?: string;
   /** Styling options for text blocks */
-  align?: 'left' | 'center' | 'right';
+  align?: 'left' | 'center' | 'right' | 'justify';
   fontFamily?: string;
   fontSize?: string;
+  fontWeight?: string;
+  lineHeight?: string;
   textColor?: string;
   bgColor?: string;
   /** Heading level 1..6 */
@@ -353,6 +355,8 @@ export function blocksToHtml(blocks: EditorBlock[]): string {
       if (b.align) styleParts.push(`text-align:${b.align}`);
       if (b.fontFamily) styleParts.push(`font-family:${b.fontFamily}`);
       if (b.fontSize) styleParts.push(`font-size:${b.fontSize}`);
+      if (b.fontWeight) styleParts.push(`font-weight:${b.fontWeight}`);
+      if (b.lineHeight) styleParts.push(`line-height:${b.lineHeight}`);
       if (b.textColor) styleParts.push(`color:${b.textColor}`);
       if (b.bgColor && (b.type === 'paragraph' || b.type === 'heading' || b.type === 'quote')) {
         styleParts.push(`background:${b.bgColor};padding:6px 10px;border-radius:8px`);
@@ -557,6 +561,48 @@ export function htmlToBlocks(html: string): EditorBlock[] {
   } catch {
     return [{ id: makeBlockId(), type: 'paragraph', content: clean }];
   }
+}
+
+export interface ContentHealthResult {
+  score: number;
+  checks: Array<{ label: string; ok: boolean; hint?: string }>;
+}
+
+/**
+ * Evaluates real publishing readiness across title, SEO metadata, headings,
+ * image alt text, URL safety, and word count.
+ */
+export function evaluateContentHealth(meta: {
+  title: string;
+  excerpt: string;
+  seoTitle: string;
+  seoDescription: string;
+}, blocks: EditorBlock[]): ContentHealthResult {
+  const words = countDocumentWords(blocks);
+  const hasTitle = meta.title.trim().length >= 5;
+  const hasSeoTitle = (meta.seoTitle || meta.title).trim().length >= 10 && (meta.seoTitle || meta.title).trim().length <= 70;
+  const descLen = (meta.seoDescription || meta.excerpt).trim().length;
+  const hasMetaDesc = descLen >= 40 && descLen <= 170;
+  const hasWords = words >= 100;
+  const hasHeading = blocks.some((b) => b.type === 'heading' && (b.content || '').trim().length > 0);
+  const images = blocks.filter((b) => b.type === 'image' && b.url);
+  const allImagesHaveAlt = images.every((img) => Boolean((img.alt || '').trim()));
+  const linkBlocks = blocks.filter((b) => b.type === 'linkCard' || b.type === 'button');
+  const allLinksValid = linkBlocks.every((lb) => isSafeUrl(normalizeUrl(lb.url || '')));
+
+  const checks = [
+    { label: 'Clear article title', ok: hasTitle, hint: hasTitle ? undefined : 'Use at least 5 characters' },
+    { label: 'SEO title length (10–70 chars)', ok: hasSeoTitle, hint: hasSeoTitle ? undefined : 'Keep concise for Google SERP' },
+    { label: 'Meta description (40–170 chars)', ok: hasMetaDesc, hint: hasMetaDesc ? undefined : `Currently ${descLen} chars` },
+    { label: 'Substantial content (100+ words)', ok: hasWords, hint: hasWords ? undefined : `Currently ${words} words` },
+    { label: 'Structured heading (H1–H6)', ok: hasHeading, hint: hasHeading ? undefined : 'Add at least one Heading block' },
+    { label: 'Image alt text (a11y & SEO)', ok: allImagesHaveAlt, hint: allImagesHaveAlt ? undefined : 'Add alt text to every image' },
+    { label: 'All link URLs valid & safe', ok: allLinksValid, hint: allLinksValid ? undefined : 'Fix invalid link card or button URL' },
+  ];
+
+  const passed = checks.filter((c) => c.ok).length;
+  const score = Math.round((passed / checks.length) * 100);
+  return { score, checks };
 }
 
 export function countDocumentWords(blocks: EditorBlock[]): number {

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlignCenter,
+  AlignJustify,
   AlignLeft,
   AlignRight,
   ArrowDown,
@@ -11,6 +12,7 @@ import {
   Check,
   Code2,
   Copy,
+  Download,
   Eye,
   GripVertical,
   History,
@@ -23,6 +25,7 @@ import {
   Palette,
   Plus,
   Redo2,
+  Search,
   Smartphone,
   Sparkles,
   Strikethrough,
@@ -112,6 +115,8 @@ export default function RichBlockEditor({
   } | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [expandedCodeId, setExpandedCodeId] = useState<string | null>(null);
+  const [showCmd, setShowCmd] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
 
   const selectedBlock = blocks.find((b) => b.id === selectedId) || null;
 
@@ -137,10 +142,16 @@ export default function RichBlockEditor({
     onChange(next);
   };
 
-  // Keyboard Undo / Redo
+  // Keyboard Undo / Redo + Command Palette (Ctrl/Cmd + K)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowCmd((v) => !v);
+        setCmdQuery('');
+      } else if (e.key === 'Escape') {
+        setShowCmd(false);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
         if (history.length > 0 && document.activeElement?.tagName !== 'TEXTAREA' && document.activeElement?.tagName !== 'INPUT') {
           e.preventDefault();
           undo();
@@ -329,17 +340,44 @@ export default function RichBlockEditor({
             value={selectedBlock.fontSize || '16px'}
             onChange={(e) => updateBlock(selectedBlock.id, { fontSize: e.target.value })}
             className="rounded-lg border border-stone-200 px-2 py-1 text-xs"
+            title="Font Size"
           >
             {FONT_SIZES.map((s) => <option key={s.label} value={s.value}>{s.label}</option>)}
           </select>
+          <select
+            value={selectedBlock.fontWeight || ''}
+            onChange={(e) => updateBlock(selectedBlock.id, { fontWeight: e.target.value })}
+            className="rounded-lg border border-stone-200 px-2 py-1 text-xs"
+            title="Font Weight"
+          >
+            <option value="">Weight</option>
+            <option value="400">Regular</option>
+            <option value="500">Medium</option>
+            <option value="600">Semi Bold</option>
+            <option value="700">Bold</option>
+            <option value="800">Extra Bold</option>
+          </select>
+          <select
+            value={selectedBlock.lineHeight || ''}
+            onChange={(e) => updateBlock(selectedBlock.id, { lineHeight: e.target.value })}
+            className="rounded-lg border border-stone-200 px-2 py-1 text-xs"
+            title="Line Height"
+          >
+            <option value="">Line Ht</option>
+            <option value="1.3">Tight</option>
+            <option value="1.5">Normal</option>
+            <option value="1.75">Relaxed</option>
+            <option value="2">Loose</option>
+          </select>
           <div className="flex items-center gap-0.5 border border-stone-200 rounded-lg p-0.5">
-            {(['left', 'center', 'right'] as const).map((a) => {
-              const Icon = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
+            {(['left', 'center', 'right', 'justify'] as const).map((a) => {
+              const Icon = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : a === 'right' ? AlignRight : AlignJustify;
               return (
                 <button
                   key={a}
                   type="button"
                   onClick={() => updateBlock(selectedBlock.id, { align: a })}
+                  title={`Align ${a}`}
                   className={`p-1 rounded ${selectedBlock.align === a ? 'bg-blue-50 text-blue-600' : 'text-stone-500'}`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -349,7 +387,7 @@ export default function RichBlockEditor({
           </div>
           <button
             type="button"
-            onClick={() => updateBlock(selectedBlock.id, { fontFamily: '', fontSize: '', textColor: '', bgColor: '', align: 'left' })}
+            onClick={() => updateBlock(selectedBlock.id, { fontFamily: '', fontSize: '', fontWeight: '', lineHeight: '', textColor: '', bgColor: '', align: 'left' })}
             className="text-[11px] font-bold text-stone-400 hover:text-stone-700"
           >
             Clear Style
@@ -788,6 +826,22 @@ export default function RichBlockEditor({
                       </select>
                       <div className="flex items-center gap-2">
                         <button type="button" onClick={() => { navigator.clipboard.writeText(block.content || ''); onNotify('Code copied!'); }} className="inline-flex items-center gap-1 text-slate-300 hover:text-white"><Copy className="h-3.5 w-3.5" /> Copy</button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const blob = new Blob([block.content || ''], { type: 'text/plain;charset=utf-8' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `snippet.${block.language || 'txt'}`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                            onNotify('Code downloaded!');
+                          }}
+                          className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
+                        >
+                          <Download className="h-3.5 w-3.5" /> Download
+                        </button>
                         <button type="button" onClick={() => setExpandedCodeId(expandedCodeId === block.id ? null : block.id)} className="text-slate-300 hover:text-white">
                           {expandedCodeId === block.id ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                         </button>
@@ -969,6 +1023,55 @@ export default function RichBlockEditor({
         onConfirm={() => deleteTargetId && removeBlock(deleteTargetId)}
         onCancel={() => setDeleteTargetId(null)}
       />
+
+      {/* Command Palette (Ctrl/Cmd + K) */}
+      {showCmd && (
+        <div onClick={() => setShowCmd(false)} className="fixed inset-0 z-[10070] bg-black/45 backdrop-blur-xs flex items-start justify-center pt-20 p-4">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center gap-2 border-b border-stone-100 px-3 py-2.5">
+              <Search className="h-4 w-4 text-stone-400" />
+              <input
+                autoFocus
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+                placeholder="Type a command (e.g. table, chart, preview, ai)..."
+                className="flex-1 text-sm outline-none"
+              />
+              <button type="button" onClick={() => setShowCmd(false)} className="text-[10px] font-bold text-stone-400 border border-stone-200 rounded px-1.5 py-0.5">ESC</button>
+            </div>
+            <div className="max-h-72 overflow-y-auto p-1.5">
+              {[
+                { label: 'Insert Table', run: () => addBlockAt('table', blocks.length) },
+                { label: 'Insert Chart / Graph', run: () => addBlockAt('chart', blocks.length) },
+                { label: 'Insert Infographic', run: () => addBlockAt('infographic', blocks.length) },
+                { label: 'Insert Callout Box', run: () => addBlockAt('callout', blocks.length) },
+                { label: 'Insert Image', run: () => { addBlockAt('image', blocks.length); } },
+                { label: 'Insert Code Block', run: () => addBlockAt('code', blocks.length) },
+                { label: 'Insert Map (OpenStreetMap)', run: () => addBlockAt('map', blocks.length) },
+                { label: 'Insert Link Card', run: () => setShowLink(true) },
+                { label: 'Open Symbol Picker', run: () => setShowSymbols(true) },
+                { label: 'Open AI Editor', run: () => setShowAi(true) },
+                { label: 'Switch to Mobile Preview', run: () => { setViewMode('preview'); setPreviewDevice('mobile'); } },
+                { label: 'Switch to Desktop Preview', run: () => { setViewMode('preview'); setPreviewDevice('desktop'); } },
+                { label: 'Open Revision History', run: () => setShowHistory(true) },
+                { label: 'Undo Last Change', run: undo },
+                { label: 'Redo Change', run: redo },
+              ]
+                .filter((item) => item.label.toLowerCase().includes(cmdQuery.trim().toLowerCase()))
+                .map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => { item.run(); setShowCmd(false); }}
+                    className="w-full text-left rounded-xl px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-blue-50 hover:text-blue-700 transition"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
