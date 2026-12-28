@@ -25,6 +25,12 @@ export interface JobOpportunity {
   mode: 'Remote' | 'On-site' | 'Hybrid';
   type: 'Internship' | 'Volunteer' | 'Full-time' | 'Part-time';
   applyUrl: string;
+  companyLogo?: string;
+  skills?: string[];
+  verified?: boolean;
+  contactEmail?: string;
+  sourceUrl?: string;
+  status?: 'draft' | 'published';
   updatedAt: string;
 }
 

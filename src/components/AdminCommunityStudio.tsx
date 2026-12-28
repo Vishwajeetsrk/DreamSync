@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Briefcase, Plus, Trash2, Users, ExternalLink, Edit3 } from 'lucide-react';
+import { Briefcase, Plus, Trash2, Users, ExternalLink, Edit3, Sparkles, Loader2 } from 'lucide-react';
 import type { CommunityGroup, JobOpportunity } from '@/lib/community-store';
 import { ConfirmDialog } from '@/components/editor/EditorModals';
 
@@ -39,7 +39,27 @@ export default function AdminCommunityStudio({ getAuthHeaders, onNotify }: Props
   const [groupForm, setGroupForm] = useState(EMPTY_GROUP);
   const [jobForm, setJobForm] = useState(EMPTY_JOB);
   const [busy, setBusy] = useState(false);
+  const [autopilotBusy, setAutopilotBusy] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ kind: 'group' | 'job'; id: string } | null>(null);
+
+  const runWeeklyAutopilot = async () => {
+    setAutopilotBusy(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/cron/weekly-autopilot', { method: 'POST', headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotify(data.error || 'Weekly AI Autopilot failed');
+        return;
+      }
+      onNotify(
+        `AI drafted ${data.jobsDrafted || 0} job(s)${data.blogDraftTitle ? ` + 1 blog ("${data.blogDraftTitle}")` : ''}${data.emailSent ? ' · Email digest sent to admin!' : ' · Ready for review below.'}`
+      );
+      load();
+    } finally {
+      setAutopilotBusy(false);
+    }
+  };
 
   const load = useCallback(async () => {
     const res = await fetch('/api/community');
@@ -112,6 +132,27 @@ export default function AdminCommunityStudio({ getAuthHeaders, onNotify }: Props
 
   return (
     <div className="space-y-8">
+      {/* WEEKLY AI AUTOPILOT (Jobs + Blog Research + Admin Email Digest) */}
+      <section className="rounded-2xl border border-blue-200 bg-blue-50/60 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-sm font-extrabold text-stone-900 flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-blue-600" /> Weekly AI Jobs &amp; Blog Autopilot
+          </h2>
+          <p className="text-xs text-stone-600">
+            Researches live 2026–2027 opportunities &amp; career blog ideas every Monday automatically (runs via Vercel Cron). Saves everything as <strong>drafts</strong> and emails Admin to verify before publishing.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={runWeeklyAutopilot}
+          disabled={autopilotBusy}
+          className="btn-primary !px-5 !py-2.5 text-xs shrink-0"
+        >
+          {autopilotBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {autopilotBusy ? 'Researching & Drafting...' : 'Run Weekly AI Now'}
+        </button>
+      </section>
+
       {/* GROUPS MANAGER */}
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-5">
         <h2 className="text-lg font-extrabold flex items-center gap-2">
