@@ -80,6 +80,13 @@ const SiteConfigSchema = z.object({
       )
       .max(12),
   }),
+  theme: z
+    .object({
+      preset: z.enum(['dreamsync-blue', 'growth-emerald', 'royal-violet', 'midnight-slate', 'custom']),
+      primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a valid 6-digit hex color'),
+      accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a valid 6-digit hex color'),
+    })
+    .optional(),
 });
 
 export async function GET() {
@@ -106,7 +113,7 @@ export async function POST(req: NextRequest) {
     actorEmail: admin.caller.email,
     action: 'site_config.updated',
     entity: 'site:config',
-    metadata: { navVisibility: saved.navVisibility, teamCount: saved.team.length },
+    metadata: { navVisibility: saved.navVisibility, teamCount: saved.team.length, theme: saved.theme?.preset },
   });
 
   return NextResponse.json({ config: saved });

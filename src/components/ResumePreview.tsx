@@ -72,8 +72,8 @@ const ResumePreview = React.forwardRef<HTMLDivElement, ResumePreviewProps>(({ da
   const dateClass = "text-[12px] font-bold text-gray-700 italic";
   const textClass = "text-[12px] text-gray-900 leading-[1.6]";
   
-  // A4 Layout Consistency
-  const containerClass = `bg-white text-black px-12 py-12 mx-auto w-full max-w-[800px] min-h-[1123px] shadow-none ${isElite ? 'font-sans' : isStrategic ? 'font-serif' : 'font-sans'}`;
+  // A4 Layout Consistency (ds-paper-light keeps printable resume crisp white in Dark Mode)
+  const containerClass = `ds-paper-light bg-white text-black px-12 py-12 mx-auto w-full max-w-[800px] min-h-[1123px] shadow-none ${isElite ? 'font-sans' : isStrategic ? 'font-serif' : 'font-sans'}`;
 
   return (
     <div 

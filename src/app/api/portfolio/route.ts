@@ -562,6 +562,7 @@ export async function POST(req: NextRequest) {
       courses: parsedCourses,
     };
 
+     const currentYear = new Date().getFullYear();
      const sysPrompt = `
       You are an elite full-stack web designer specializing in high-performance career portfolios.
       TASK: Generate a COMPLETE, SINGLE-FILE HTML portfolio based on the user's career data and the specified theme.
@@ -573,9 +574,11 @@ export async function POST(req: NextRequest) {
       4. Use FontAwesome 6.4.0 via CDN for icons.
       5. Include smooth AOS animations.
       6. Ensure the design is MOBILE-RESPONSIVE and PREMIUM.
-      7. ${themeStyles}
-      8. RESUME/CV: If a 'resumeUrl' is provided in the user data, you MUST include a prominent, beautifully styled 'Download CV' or 'View Resume' button/link in the Hero section and optionally in the Header. Design it to perfectly match the theme.
-      9. PROJECT IMAGES: For each project in the projects array: if an 'image' URL is present and not empty, you MUST render a beautifully styled, mobile-responsive <img> element to display the project screenshot/gif. Design it premiumly with shadow and border-radius. If no image URL is present, display a matching theme-based icon or abstract SVG mockup card.
+      7. CRITICAL: NEVER output raw JavaScript expressions like .map(...), .join(''), or \${variable} inside HTML! Every skill chip, project card, and experience entry MUST be rendered directly as static HTML tags.
+      8. Use copyright year ${currentYear} (never 2024 or 2025).
+      9. ${themeStyles}
+      10. RESUME/CV: If a 'resumeUrl' is provided in the user data, you MUST include a prominent, beautifully styled 'Download CV' or 'View Resume' button/link in the Hero section and optionally in the Header. Design it to perfectly match the theme.
+      11. PROJECT IMAGES: For each project in the projects array: if an 'image' URL is present and not empty, you MUST render a beautifully styled, mobile-responsive <img> element to display the project screenshot/gif. Design it premiumly with shadow and border-radius. If no image URL is present, display a matching theme-based icon or abstract SVG mockup card.
     `;
 
     const userPrompt = `
@@ -634,7 +637,19 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'AI did not return portfolio HTML. Please try again.' }, { status: 500 });
       }
 
-      return NextResponse.json({ ...result, _provider: provider });
+      // Guard against AI outputting raw JS template literals (e.g. .map(s => ... ${s})) into static HTML
+      let cleanHtml = String(result.html)
+        .replace(/©\s*202[0-5]/g, `© ${currentYear}`);
+      const hasRawTemplateLeak = /\$\{[^}]+\}/.test(cleanHtml) && /\.map\s*\(/.test(cleanHtml);
+      if (hasRawTemplateLeak) {
+        console.warn('[Portfolio API] Detected raw JS template literal leak in AI HTML — returning safe static template.');
+        return NextResponse.json({
+          html: generateFallbackHTML(data, theme),
+          _provider: 'fallback-sanitized',
+        });
+      }
+
+      return NextResponse.json({ ...result, html: cleanHtml, _provider: provider });
 
     } catch (error: any) {
       console.error('Portfolio AI Exhaustion Details:', error.message || error);

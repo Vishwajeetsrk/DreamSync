@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Eye, EyeOff, Plus, Save, Share2, Trash2, Users, BarChart3, Upload, Linkedin } from 'lucide-react';
-import { DEFAULT_SITE_CONFIG, type SiteConfig } from '@/lib/site-config';
+import { Eye, EyeOff, Plus, Save, Share2, Trash2, Users, BarChart3, Upload, Linkedin, Palette, RotateCcw } from 'lucide-react';
+import { DEFAULT_SITE_CONFIG, DEFAULT_SITE_THEME, type SiteConfig, type SiteTheme } from '@/lib/site-config';
 import { compressImage, formatBytes } from '@/lib/media-compress';
 
 interface Props {
@@ -41,6 +41,7 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
           faqs: config.faqs,
           features: config.features,
           about: config.about,
+          theme: config.theme || DEFAULT_SITE_THEME,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -114,6 +115,128 @@ export default function AdminSiteStudio({ getAuthHeaders, onNotify }: Props) {
           <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save All Changes'}
         </button>
       </div>
+
+      {/* Brand-Safe Theme Color Customizer */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="font-bold flex items-center gap-2 text-sm">
+              <Palette className="h-4 w-4 text-blue-600" /> Brand Theme &amp; Accent Colors
+            </h3>
+            <p className="text-[11px] text-stone-500 mt-0.5">
+              Applies live semantic accent tokens across Light &amp; Dark Mode. The official DreamSync logo is always protected and never altered.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setConfig((c) => ({ ...c, theme: { ...DEFAULT_SITE_THEME } }))}
+            className="btn-outline !px-3.5 !py-1.5 text-xs shrink-0"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Reset to Defaults
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {([
+            { id: 'dreamsync-blue', label: 'DreamSync Blue (Default)', primary: '#2563EB', accent: '#10B981' },
+            { id: 'growth-emerald', label: 'Growth Emerald', primary: '#059669', accent: '#2563EB' },
+            { id: 'royal-violet', label: 'Royal Violet', primary: '#6D28D9', accent: '#10B981' },
+            { id: 'midnight-slate', label: 'Midnight Slate', primary: '#334155', accent: '#2563EB' },
+          ] as Array<{ id: SiteTheme['preset']; label: string; primary: string; accent: string }>).map((p) => {
+            const active = (config.theme?.preset || 'dreamsync-blue') === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() =>
+                  setConfig((c) => ({
+                    ...c,
+                    theme: { preset: p.id, primaryColor: p.primary, accentColor: p.accent },
+                  }))
+                }
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                  active ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                }`}
+              >
+                <span className="h-3.5 w-3.5 rounded-full border border-white/40 shadow-sm" style={{ backgroundColor: p.primary }} />
+                <span className="h-3.5 w-3.5 rounded-full border border-white/40 shadow-sm" style={{ backgroundColor: p.accent }} />
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <label className="space-y-1 text-xs font-semibold text-stone-600">
+            Primary Accent (Buttons &amp; Active Links)
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={config.theme?.primaryColor || DEFAULT_SITE_THEME.primaryColor}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    theme: {
+                      preset: 'custom',
+                      primaryColor: e.target.value,
+                      accentColor: c.theme?.accentColor || DEFAULT_SITE_THEME.accentColor,
+                    },
+                  }))
+                }
+                className="h-10 w-12 rounded-lg border border-stone-200 cursor-pointer"
+              />
+              <input
+                value={config.theme?.primaryColor || DEFAULT_SITE_THEME.primaryColor}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    theme: {
+                      preset: 'custom',
+                      primaryColor: e.target.value,
+                      accentColor: c.theme?.accentColor || DEFAULT_SITE_THEME.accentColor,
+                    },
+                  }))
+                }
+                className="input-field !py-2 text-xs font-mono"
+              />
+            </div>
+          </label>
+          <label className="space-y-1 text-xs font-semibold text-stone-600">
+            Secondary Growth Accent (Badges &amp; Highlights)
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={config.theme?.accentColor || DEFAULT_SITE_THEME.accentColor}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    theme: {
+                      preset: 'custom',
+                      primaryColor: c.theme?.primaryColor || DEFAULT_SITE_THEME.primaryColor,
+                      accentColor: e.target.value,
+                    },
+                  }))
+                }
+                className="h-10 w-12 rounded-lg border border-stone-200 cursor-pointer"
+              />
+              <input
+                value={config.theme?.accentColor || DEFAULT_SITE_THEME.accentColor}
+                onChange={(e) =>
+                  setConfig((c) => ({
+                    ...c,
+                    theme: {
+                      preset: 'custom',
+                      primaryColor: c.theme?.primaryColor || DEFAULT_SITE_THEME.primaryColor,
+                      accentColor: e.target.value,
+                    },
+                  }))
+                }
+                className="input-field !py-2 text-xs font-mono"
+              />
+            </div>
+          </label>
+        </div>
+      </section>
 
       {/* Navigation Visibility Toggles */}
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 space-y-4">

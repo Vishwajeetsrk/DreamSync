@@ -34,6 +34,12 @@ export default function Navbar() {
     const apply = (cfg: any) => {
       if (cfg?.navVisibility) setNavVis((prev) => ({ ...prev, ...cfg.navVisibility }));
       if (Array.isArray(cfg?.features)) setFeatureFlags(cfg.features);
+      if (cfg?.theme?.primaryColor && /^#[0-9a-fA-F]{6}$/.test(cfg.theme.primaryColor)) {
+        document.documentElement.style.setProperty('--primary', cfg.theme.primaryColor);
+      }
+      if (cfg?.theme?.accentColor && /^#[0-9a-fA-F]{6}$/.test(cfg.theme.accentColor)) {
+        document.documentElement.style.setProperty('--secondary', cfg.theme.accentColor);
+      }
     };
     fetch('/api/site-config', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))

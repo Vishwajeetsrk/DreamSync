@@ -68,6 +68,12 @@ export interface FeatureControl {
   maintenance: boolean;
 }
 
+export interface SiteTheme {
+  preset: 'dreamsync-blue' | 'growth-emerald' | 'royal-violet' | 'midnight-slate' | 'custom';
+  primaryColor: string;
+  accentColor: string;
+}
+
 export interface SiteConfig {
   stats: SiteStatsOverride;
   navVisibility: NavVisibility;
@@ -76,10 +82,17 @@ export interface SiteConfig {
   faqs: FAQItem[];
   features: FeatureControl[];
   about: AboutContent;
+  theme?: SiteTheme;
   updatedAt: string;
 }
 
 const SITE_CONFIG_KEY = 'ds:site:config';
+
+export const DEFAULT_SITE_THEME: SiteTheme = {
+  preset: 'dreamsync-blue',
+  primaryColor: '#2563EB',
+  accentColor: '#10B981',
+};
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   stats: {
@@ -189,6 +202,7 @@ export async function getSiteConfig(): Promise<SiteConfig> {
       faqs: Array.isArray(stored.faqs) && stored.faqs.length > 0 ? stored.faqs : DEFAULT_SITE_CONFIG.faqs,
       features: Array.isArray(stored.features) && stored.features.length > 0 ? stored.features : DEFAULT_SITE_CONFIG.features,
       about: stored.about?.heroTitle ? { ...DEFAULT_SITE_CONFIG.about, ...stored.about } : DEFAULT_SITE_CONFIG.about,
+      theme: stored.theme?.primaryColor ? { ...DEFAULT_SITE_THEME, ...stored.theme } : DEFAULT_SITE_THEME,
     };
   }
   return memoryConfig;

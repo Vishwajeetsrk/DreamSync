@@ -225,12 +225,12 @@ export default function AdminEmailStudio({ getAuthHeaders, adminEmail, onNotify 
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-500">
             <Sparkles className="h-3.5 w-3.5 text-blue-600" /> Live Email Preview
           </div>
-          <div className="rounded-3xl bg-white border border-stone-200 overflow-hidden shadow-md">
+          <div className="ds-paper-light rounded-3xl bg-white border border-stone-200 overflow-hidden shadow-md">
             <div style={{ backgroundColor: current.brandColor }} className="p-6 text-center">
               {current.logoUrl ? (
-                <img src={current.logoUrl} alt={current.fromName} className="h-9 mx-auto bg-white px-3 py-1 rounded-lg object-contain" />
+                <img src={current.logoUrl} alt={current.fromName} className="ds-logo-frame h-9 mx-auto bg-white px-3 py-1 rounded-lg object-contain" />
               ) : (
-                <span className="text-white font-extrabold text-lg">{current.fromName}</span>
+                <span className="ds-keep-white-text text-white font-extrabold text-lg">{current.fromName}</span>
               )}
             </div>
             <div className="p-6 sm:p-8 space-y-4">
@@ -238,7 +238,7 @@ export default function AdminEmailStudio({ getAuthHeaders, adminEmail, onNotify 
               <h3 className="text-xl font-extrabold text-stone-900">{current.heading}</h3>
               <p className="text-sm text-stone-600 whitespace-pre-line leading-relaxed">{current.body}</p>
               {current.ctaLabel && (
-                <span style={{ backgroundColor: current.brandColor }} className="inline-block rounded-full px-6 py-3 text-xs font-bold text-white">
+                <span style={{ backgroundColor: current.brandColor }} className="ds-keep-white-text inline-block rounded-full px-6 py-3 text-xs font-bold text-white">
                   {current.ctaLabel}
                 </span>
               )}

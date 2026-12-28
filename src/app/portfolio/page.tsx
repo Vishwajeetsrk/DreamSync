@@ -621,22 +621,6 @@ ${extractedCss}`;
             </motion.div>
           )}
         </AnimatePresence>
-
-        <div className="bg-white rounded-[2.5rem] p-10 border border-stone-100 shadow-sm">
-          <h3 className="text-xl font-bold text-stone-800 mb-8 flex items-center gap-2"><Layout className="w-6 h-6 text-blue-600" /> How to go live</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              { name: 'Vercel', color: 'bg-stone-900', desc: 'The easiest way. Drop your file and be live in 10 seconds.' },
-              { name: 'Github', color: 'bg-stone-800', desc: 'Host it for free on Github Pages and link it to your profile.' },
-              { name: 'Netlify', color: 'bg-emerald-600', desc: 'Secure and fast hosting for simple websites.' }
-            ].map(host => (
-              <div key={host.name} className="space-y-3">
-                <div className={`w-full py-3 ${host.color} text-white text-center font-bold rounded-xl`}>{host.name}</div>
-                <p className="text-sm text-stone-500 font-medium leading-relaxed">{host.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     );
   }

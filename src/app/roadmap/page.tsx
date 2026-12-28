@@ -11,9 +11,29 @@ import {
 import { validateCareerInput } from '@/lib/aiGuard';
 import { Document, Packer, Paragraph, HeadingLevel } from 'docx';
 import { saveAs } from 'file-saver';
+import {
+  OpenaiIcon,
+  Python,
+  NextjsIcon,
+  TypescriptIcon,
+  Figma,
+  DockerIcon,
+  Langchain,
+} from '@dev.icons/react';
+
+const QUICK_TRACKS = [
+  { label: 'Generative AI Engineer', icon: <OpenaiIcon size={16} /> },
+  { label: 'Agentic AI Developer', icon: <Langchain size={16} /> },
+  { label: 'Full-Stack Web (Next.js)', icon: <NextjsIcon size={16} /> },
+  { label: 'Frontend Developer', icon: <TypescriptIcon size={16} /> },
+  { label: 'Product Design (UI/UX)', icon: <Figma size={16} /> },
+  { label: 'Data Analyst (Python)', icon: <Python size={16} /> },
+  { label: 'Cloud & DevSecOps', icon: <DockerIcon size={16} /> },
+];
 
 export default function Roadmap() {
   const [steps, setSteps] = useState<any[]>([]);
+  const [completedSteps, setCompletedSteps] = useState<Record<number, boolean>>({});
   const [totalTimeline, setTotalTimeline] = useState<string>('');
   const [globalPrerequisites, setGlobalPrerequisites] = useState<any>(null);
   const [marketInsights, setMarketInsights] = useState<any>(null);
@@ -23,6 +43,19 @@ export default function Roadmap() {
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState({ role: 'Frontend Developer', experience: 'Beginner', goal: '' });
   const [safetyError, setSafetyError] = useState<{ message: string, alternatives: string[] } | null>(null);
+
+  const toggleStepDone = (idx: number) => {
+    setCompletedSteps((prev) => {
+      const next = { ...prev, [idx]: !prev[idx] };
+      try {
+        localStorage.setItem(`ds_roadmap_done_${(targetRole || query.role).toLowerCase()}`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const completedCount = steps.filter((_, idx) => completedSteps[idx]).length;
+  const progressPct = steps.length > 0 ? Math.round((completedCount / steps.length) * 100) : 0;
 
   const generateRoadmap = async () => {
     if (!query.role) return;
@@ -56,6 +89,12 @@ export default function Roadmap() {
       setRealJobRoles(data.realJobRoles || []);
       setCriticalIntelligence(data.criticalIntelligence || null);
       setTargetRole(data.targetRole || '');
+      try {
+        const saved = localStorage.getItem(`ds_roadmap_done_${(data.targetRole || query.role).toLowerCase()}`);
+        setCompletedSteps(saved ? JSON.parse(saved) : {});
+      } catch {
+        setCompletedSteps({});
+      }
     } catch (err: any) {
       console.error(err);
     } finally {
@@ -111,6 +150,22 @@ export default function Roadmap() {
               <div className="space-y-4">
                  <label className="text-xs font-bold uppercase tracking-widest text-stone-400 ml-1">What goal are you aiming for?</label>
                  <input type="text" value={query.role} onChange={e => setQuery({...query, role: e.target.value})} className="input-field" placeholder="e.g. Sales, Marketing, IT..." />
+                 <div className="flex flex-wrap gap-1.5 pt-1">
+                   {QUICK_TRACKS.map((track) => (
+                     <button
+                       key={track.label}
+                       type="button"
+                       onClick={() => setQuery((q) => ({ ...q, role: track.label }))}
+                       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                         query.role === track.label
+                           ? 'border-blue-500 bg-blue-50 text-blue-700'
+                           : 'border-stone-200 bg-stone-50 text-stone-600 hover:border-blue-300'
+                       }`}
+                     >
+                       {track.icon} {track.label}
+                     </button>
+                   ))}
+                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                  <div className="space-y-4">
@@ -183,24 +238,38 @@ export default function Roadmap() {
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-16">
               
               {/* Journey Overview */}
-              <div className="flex flex-col md:flex-row justify-between items-center gap-8 bg-white p-10 rounded-[2.5rem] border border-stone-100 shadow-sm">
-                <div className="flex items-center gap-6">
-                   <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl shadow-sm">
-                      <TrendingUp className="w-8 h-8" />
-                   </div>
-                   <div className="space-y-1">
-                      <span className="text-[10px] font-bold text-stone-300 uppercase tracking-widest">Total Journey Time</span>
-                      <h2 className="text-4xl font-extrabold text-stone-900">{totalTimeline}</h2>
+              <div className="space-y-5 bg-white p-8 md:p-10 rounded-[2.5rem] border border-stone-100 shadow-sm">
+                <div className="flex flex-col md:flex-row justify-between items-center gap-8">
+                  <div className="flex items-center gap-6">
+                     <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl shadow-sm">
+                        <TrendingUp className="w-8 h-8" />
+                     </div>
+                     <div className="space-y-1">
+                        <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Total Journey Time</span>
+                        <h2 className="text-4xl font-extrabold text-stone-900">{totalTimeline || 'Flexible Pace'}</h2>
+                     </div>
+                  </div>
+                   <div className="flex flex-wrap gap-4 no-print">
+                      <button onClick={handleDownloadPDF} className="btn-secondary !py-3.5 text-sm flex items-center gap-2">
+                         <Download className="w-4 h-4" /> Save as PDF
+                      </button>
+                      <button onClick={handleDownloadDocx} className="btn-secondary !py-3.5 text-sm flex items-center gap-2">
+                         <FileText className="w-4 h-4" /> Save as Word
+                      </button>
                    </div>
                 </div>
-                 <div className="flex flex-wrap gap-4 no-print">
-                    <button onClick={handleDownloadPDF} className="btn-secondary !py-4 flex items-center gap-2">
-                       <Download className="w-4 h-4" /> Save as PDF
-                    </button>
-                    <button onClick={handleDownloadDocx} className="btn-secondary !py-4 flex items-center gap-2">
-                       <FileText className="w-4 h-4" /> Save as Word
-                    </button>
-                 </div>
+                <div className="pt-2 space-y-2 no-print">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-stone-500">Your Interactive Progress ({completedCount} of {steps.length} phases done)</span>
+                    <span className="text-blue-600">{progressPct}%</span>
+                  </div>
+                  <div className="h-2.5 w-full rounded-full bg-stone-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-blue-600 transition-all duration-300"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Core Prerequisites */}
@@ -249,8 +318,22 @@ export default function Roadmap() {
                     <div className="grid lg:grid-cols-12 gap-12 items-start">
                       <div className="lg:col-span-8 space-y-8">
                          <div className="space-y-4">
-                            <div className="inline-block px-4 py-1.5 bg-blue-50 text-blue-600 rounded-xl text-[10px] font-bold uppercase tracking-widest">
-                               Estimated Time: {step.time}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="inline-block px-4 py-1.5 bg-blue-50 text-blue-600 rounded-xl text-[10px] font-bold uppercase tracking-widest">
+                                 Estimated Time: {step.time}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleStepDone(i)}
+                                className={`no-print inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                                  completedSteps[i]
+                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                                    : 'border-stone-200 bg-stone-50 text-stone-600 hover:border-emerald-300'
+                                }`}
+                              >
+                                <CheckCircle className="w-3.5 h-3.5" />
+                                {completedSteps[i] ? 'Completed' : 'Mark Complete'}
+                              </button>
                             </div>
                             <h3 className="text-3xl font-extrabold text-stone-900 tracking-tight">{step.title}</h3>
                             <p className="text-lg font-medium text-stone-500 leading-relaxed">{step.desc}</p>
@@ -312,30 +395,36 @@ export default function Roadmap() {
                  
                  <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
                     <div className="space-y-6">
-                       <h4 className="text-xs font-bold text-stone-300 uppercase tracking-widest">Financial Future</h4>
+                       <h4 className="text-xs font-bold text-stone-400 uppercase tracking-widest">Financial Future</h4>
                        <div className="space-y-4">
-                          <div className="p-4 bg-stone-50 rounded-2xl">
+                          <div className="p-4 bg-stone-50 rounded-2xl border border-stone-100">
                              <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Avg India Salary</p>
-                             <p className="text-2xl font-extrabold text-stone-800">{marketInsights?.salaryIndia}</p>
+                             <p className="text-2xl font-extrabold text-stone-800">{marketInsights?.salaryIndia || 'Not available — regenerate guide'}</p>
                           </div>
-                          <div className="p-4 bg-stone-50 rounded-2xl">
+                          <div className="p-4 bg-stone-50 rounded-2xl border border-stone-100">
                              <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Global Ceiling</p>
-                             <p className="text-2xl font-extrabold text-stone-800">{marketInsights?.salaryGlobal}</p>
+                             <p className="text-2xl font-extrabold text-stone-800">{marketInsights?.salaryGlobal || 'Varies by region & portfolio'}</p>
                           </div>
                        </div>
                     </div>
 
                     <div className="md:col-span-2 space-y-6">
-                       <h4 className="text-xs font-bold text-stone-300 uppercase tracking-widest">Career Variations</h4>
-                       <div className="grid sm:grid-cols-2 gap-4">
-                          {realJobRoles.map((job, idx) => (
-                            <div key={idx} className="p-6 border border-stone-50 rounded-2xl hover:border-blue-100 hover:bg-blue-50/20 transition-all">
-                               <h5 className="font-bold text-stone-800 mb-1">{job.title}</h5>
-                               <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-2">@ {job.companies}</p>
-                               <p className="text-[10px] font-medium text-stone-400 uppercase leading-snug">{job.skills}</p>
-                            </div>
-                          ))}
-                       </div>
+                       <h4 className="text-xs font-bold text-stone-400 uppercase tracking-widest">Career Variations</h4>
+                       {realJobRoles.length > 0 ? (
+                         <div className="grid sm:grid-cols-2 gap-4">
+                            {realJobRoles.map((job, idx) => (
+                              <div key={idx} className="p-6 border border-stone-100 rounded-2xl hover:border-blue-200 hover:bg-blue-50/20 transition-all">
+                                 <h5 className="font-bold text-stone-800 mb-1">{job.title}</h5>
+                                 <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-2">@ {job.companies}</p>
+                                 <p className="text-[10px] font-medium text-stone-400 uppercase leading-snug">{job.skills}</p>
+                              </div>
+                            ))}
+                         </div>
+                       ) : (
+                         <div className="p-6 rounded-2xl border border-dashed border-stone-200 bg-stone-50 text-sm text-stone-500 font-medium">
+                           No role variations returned yet for this search — try clicking <strong className="text-stone-700">Create Guide</strong> again with a slightly broader job title.
+                         </div>
+                       )}
                     </div>
                  </div>
               </div>
